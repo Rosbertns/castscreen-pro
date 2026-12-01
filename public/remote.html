@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>CastScreen Pro - Control Remoto Tablet</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    body {
+      padding: 16px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    .remote-card {
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-glass-glow);
+      border-radius: var(--radius-xl);
+      padding: 20px;
+      box-shadow: var(--shadow-lg);
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .remote-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .remote-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .remote-btn-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .screen-off-notice {
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      font-size: 0.82rem;
+      color: #34d399;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="remote-header" style="margin-bottom: 16px;">
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <div class="brand-logo" style="width: 36px; height: 36px; font-size: 18px;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <rect x="2" y="7" width="20" height="15" rx="2" ry="2"></rect>
+          <polyline points="17 2 12 7 7 2"></polyline>
+        </svg>
+      </div>
+      <div>
+        <h2 style="font-size: 1.1rem; font-weight: 700;">CastScreen Tablet</h2>
+        <p style="font-size: 0.75rem; color: var(--text-muted);">Control Remoto & Transmisor</p>
+      </div>
+    </div>
+    <span class="status-badge online" id="remote-conn-status">
+      <span class="status-dot"></span> Conectado
+    </span>
+  </div>
+
+  <div class="screen-off-notice">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path>
+      <line x1="12" y1="2" x2="12" y2="12"></line>
+    </svg>
+    <span><strong>Pantalla Apagada Soportada:</strong> Al enviar el video, puedes bloquear tu tablet. La PC seguirá reproduciendo.</span>
+  </div>
+
+  <!-- Formulario de Transmisión -->
+  <div class="remote-card" style="margin-top: 14px;">
+    <h3 class="remote-title" style="font-size: 1rem;">📡 Transmitir Video a la Pantalla</h3>
+    <form id="form-send-video" style="display: flex; flex-direction: column; gap: 10px;">
+      <input type="url" id="remote-url-input" class="input-text" placeholder="Pega el enlace del video (MP4, HLS, WebM...)" required style="padding: 12px; font-size: 0.95rem;">
+      <button type="submit" class="btn btn-primary" style="padding: 12px; font-size: 1rem;">
+        🚀 Enviar Video al PC
+      </button>
+    </form>
+
+    <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">Videos de prueba rápidos:</div>
+    <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+      <button type="button" class="preset-chip" data-url="https://vjs.zencdn.net/v/oceans.mp4">Oceans HD</button>
+      <button type="button" class="preset-chip" data-url="https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8">HLS Stream</button>
+      <button type="button" class="preset-chip" data-url="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4">Flores MDN</button>
+    </div>
+  </div>
+
+  <!-- Controles Remotos de Reproducción -->
+  <div class="remote-card">
+    <h3 class="remote-title" style="font-size: 1rem;">🎮 Controles de la Pantalla</h3>
+
+    <div style="display: flex; justify-content: center; gap: 14px; margin: 10px 0;">
+      <button class="btn btn-secondary" id="btn-remote-rewind" style="padding: 12px 18px;">⏪ -10s</button>
+      <button class="btn btn-primary" id="btn-remote-play-pause" style="padding: 12px 26px; font-size: 1.1rem;">⏯ Play / Pausa</button>
+      <button class="btn btn-secondary" id="btn-remote-forward" style="padding: 12px 18px;">+10s ⏩</button>
+    </div>
+
+    <div class="remote-btn-group">
+      <button class="btn btn-download-highlight" id="btn-remote-download" style="padding: 12px;">
+        💾 Descargar Video en PC
+      </button>
+      <button class="btn btn-secondary" id="btn-remote-fullscreen" style="padding: 12px;">
+        ⛶ Pantalla Completa
+      </button>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/js/ws-client.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const form = document.getElementById('form-send-video');
+      const urlInput = document.getElementById('remote-url-input');
+      const btnPlayPause = document.getElementById('btn-remote-play-pause');
+      const btnRewind = document.getElementById('btn-remote-rewind');
+      const btnForward = document.getElementById('btn-remote-forward');
+      const btnDownload = document.getElementById('btn-remote-download');
+      const btnFullscreen = document.getElementById('btn-remote-fullscreen');
+
+      window.showToast = function(msg) {
+        const c = document.getElementById('toast-container');
+        const t = document.createElement('div');
+        t.className = 'toast-message';
+        t.textContent = msg;
+        c.appendChild(t);
+        setTimeout(() => t.remove(), 3500);
+      };
+
+      if (window.wsClient) {
+        window.wsClient.connect();
+      }
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const url = urlInput.value.trim();
+        if (url) {
+          fetch('/api/cast', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url, title: 'Video desde Tablet' })
+          }).then(() => {
+            window.showToast('✅ Video enviado al PC con éxito');
+            urlInput.value = '';
+          });
+        }
+      });
+
+      document.querySelectorAll('.preset-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          const url = chip.getAttribute('data-url');
+          fetch('/api/cast', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url, title: chip.textContent })
+          }).then(() => window.showToast(`✅ Transmitiendo: ${chip.textContent}`));
+        });
+      });
+
+      btnPlayPause.addEventListener('click', () => {
+        window.wsClient.send({ type: 'control', command: { action: 'toggle_play' } });
+      });
+
+      btnRewind.addEventListener('click', () => {
+        window.wsClient.send({ type: 'control', command: { action: 'seek_relative', seconds: -10 } });
+      });
+
+      btnForward.addEventListener('click', () => {
+        window.wsClient.send({ type: 'control', command: { action: 'seek_relative', seconds: 10 } });
+      });
+
+      btnDownload.addEventListener('click', () => {
+        window.wsClient.send({ type: 'control', command: { action: 'request_download' } });
+        window.showToast('Completa las opciones de descarga en el PC');
+      });
+
+      btnFullscreen.addEventListener('click', () => {
+        window.showToast('Pulsa Pantalla completa en el reproductor del PC; el navegador requiere un clic allí.');
+      });
+    });
+  </script>
+</body>
+</html>

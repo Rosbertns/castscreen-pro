@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CastScreen Pro - Receptor de Video Wi-Fi & Descargador</title>
+  <meta name="description" content="Receptor de transmisión de video Wi-Fi DLNA/UPnP y Web para tabletas y dispositivos móviles con reproductor en segundo plano y descargador integrado.">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- HLS.js for HLS / m3u8 live and VOD streaming -->
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.8/dist/hls.min.js"></script>
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+  <!-- Ambient Animated Lighting -->
+  <div class="bg-ambient-lights">
+    <div class="ambient-blob ambient-blob-1"></div>
+    <div class="ambient-blob ambient-blob-2"></div>
+  </div>
+
+  <div class="app-container">
+
+    <!-- Top Bar / Header -->
+    <header class="app-header">
+      <div class="brand-section">
+        <div class="brand-logo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="7" width="20" height="15" rx="2" ry="2"></rect>
+            <polyline points="17 2 12 7 7 2"></polyline>
+          </svg>
+        </div>
+        <div class="brand-info">
+          <h1>CastScreen Pro</h1>
+          <p>Receptor de Video Wi-Fi (DLNA & Web)</p>
+        </div>
+      </div>
+
+      <div class="nav-tabs-group">
+        <button type="button" class="nav-tab-btn active" id="tab-btn-player">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+          <span>En Vivo / Reproductor</span>
+        </button>
+        <button type="button" class="nav-tab-btn" id="tab-btn-library">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span>Biblioteca y Series</span>
+          <span class="meta-pill" id="library-badge-count" style="font-size: 0.68rem; padding: 1px 6px;">0</span>
+        </button>
+        <button type="button" class="nav-tab-btn" id="tab-btn-usb">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+            <line x1="12" y1="18" x2="12.01" y2="18"></line>
+          </svg>
+          <span>📱 Proyección USB</span>
+          <span class="status-dot" id="usb-tab-dot" style="background: #64748b; margin-left: 4px; width: 6px; height: 6px;"></span>
+        </button>
+        <button type="button" class="nav-tab-btn" id="tab-btn-clipper">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="6" cy="6" r="3"></circle>
+            <circle cx="6" cy="18" r="3"></circle>
+            <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
+            <line x1="14.47" y1="14.48" x2="20" y2="20"></line>
+            <line x1="8.12" y1="8.12" x2="12" y2="12"></line>
+          </svg>
+          <span>✂️ Recortador de Clips</span>
+        </button>
+      </div>
+
+      <div class="header-status-badges">
+        <div class="status-badge online" id="wifi-status-badge">
+          <span class="status-dot"></span>
+          <span id="wifi-status-text">Wi-Fi Activo</span>
+        </div>
+        <div class="status-badge" id="usb-status-badge">
+          <span class="status-dot" id="usb-status-dot" style="background: #64748b;"></span>
+          <span id="usb-status-text">USB: Desconectado</span>
+        </div>
+        <div class="status-badge" id="dlna-status-badge">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+            <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+            <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+            <line x1="12" y1="20" x2="12.01" y2="20"></line>
+          </svg>
+          <span id="dlna-device-name">CastScreen Pro (PC)</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button class="btn btn-primary" id="btn-open-external" title="Abrir en VLC o Reproductor de Windows">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+          <span>Abrir en VLC / Windows</span>
+        </button>
+
+        <button class="btn btn-download-highlight" id="btn-quick-download" title="Descargar el video actual">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Descargar Video</span>
+        </button>
+
+        <button class="btn btn-secondary" id="btn-show-qr" title="Conectar Tablet por Código QR">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="14" y="14" width="7" height="7"></rect>
+            <rect x="3" y="14" width="7" height="7"></rect>
+          </svg>
+          <span>QR Conexión</span>
+        </button>
+
+        <button class="btn btn-secondary btn-icon-only" id="btn-help-guide" title="Guía y Solución de Errores">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Barra de Serie Activa / Auto-Organizador Inteligente -->
+    <div class="series-context-banner" id="series-context-bar" style="background: rgba(13, 17, 23, 0.85); border: 1px solid var(--border-color); border-radius: 12px; padding: 10px 18px; margin: 12px 24px 4px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; backdrop-filter: blur(12px); flex-wrap: wrap;">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <div class="status-indicator live" style="background: #00f2ff; box-shadow: 0 0 10px #00f2ff;"></div>
+        <div>
+          <span style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">Auto-Organizador de Capítulos</span>
+          <div style="font-size: 0.88rem; font-weight: 600; color: var(--text-bright); display: flex; align-items: center; gap: 6px;">
+            <span>Serie Actual:</span>
+            <span id="display-active-series" style="color: var(--accent-cyan); font-weight: 700;">Detección Automática</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+        <input type="text" class="input-text" id="input-series-name" placeholder="Escribe el nombre de tu serie (Ej: One Piece)..." style="min-width: 250px; padding: 6px 12px; font-size: 0.85rem;">
+        <select class="input-text" id="select-series-season" style="width: 95px; padding: 6px 8px; font-size: 0.85rem;">
+          <option value="1">Temp. 1</option>
+          <option value="2">Temp. 2</option>
+          <option value="3">Temp. 3</option>
+          <option value="4">Temp. 4</option>
+          <option value="5">Temp. 5</option>
+          <option value="6">Temp. 6</option>
+        </select>
+        <button class="btn btn-primary" id="btn-save-series-context" style="padding: 6px 14px; font-size: 0.85rem;">
+          <span>Fijar Serie</span>
+        </button>
+        <button class="btn btn-secondary btn-icon-only" id="btn-clear-series-context" title="Volver a modo automático" style="width: 32px; height: 32px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- TAB 1: Vista de Reproductor en Vivo -->
+    <div id="tab-player-view" class="tab-content" style="width: 100%;">
+    <main class="main-content-grid">
+
+      <!-- Left Column: Video Theater Player Section -->
+      <section class="player-section">
+
+        <div class="video-theater-card" id="theater-container">
+          <div class="ambient-video-glow" id="ambient-glow"></div>
+
+          <div class="video-screen-wrapper">
+            <!-- Standby Overlay (Visible when no video is playing) -->
+            <div class="standby-overlay" id="standby-screen">
+              <div class="standby-radar">
+                <div class="radar-circle"></div>
+                <div class="radar-circle"></div>
+                <div class="radar-circle"></div>
+                <div class="radar-icon">
+                  <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="2" y="7" width="20" height="15" rx="2" ry="2"></rect>
+                    <polyline points="17 2 12 7 7 2"></polyline>
+                  </svg>
+                </div>
+              </div>
+              <h2 class="standby-title">Esperando Transmisión de tu Tablet...</h2>
+              <p class="standby-subtitle">
+                Abre cualquier app de video o navegador en tu tablet (como <strong>Web Video Caster, Tubio, BubbleUPnP o el reproductor nativo</strong>), presiona el icono de <strong>Transmitir (Cast/DLNA)</strong> y selecciona <strong>"CastScreen Pro (PC)"</strong>.
+              </p>
+
+              <div class="quick-connect-info">
+                <span>Tu IP local:</span>
+                <span class="quick-ip-tag" id="display-local-ip">Detectando IP...</span>
+              </div>
+            </div>
+
+            <!-- Native Video Element -->
+            <video id="main-video-player" playsinline controlsList="nodownload"></video>
+          </div>
+
+          <!-- Video Custom Controls Bar -->
+          <div class="player-controls-container" id="player-controls">
+            <!-- Timeline / Scrub Bar -->
+            <div class="timeline-slider-wrapper" id="timeline-container">
+              <div class="timeline-bar-bg">
+                <div class="timeline-bar-buffer" id="timeline-buffer"></div>
+                <div class="timeline-bar-progress" id="timeline-progress"></div>
+              </div>
+              <div class="timeline-thumb" id="timeline-thumb"></div>
+            </div>
+
+            <!-- Main Controls Row -->
+            <div class="controls-main-row">
+              <div class="controls-left">
+                <button class="ctrl-btn play-toggle" id="btn-play-pause" title="Reproducir / Pausar">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" id="icon-play">
+                    <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                  </svg>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" id="icon-pause" style="display:none;">
+                    <rect x="6" y="4" width="4" height="16"></rect>
+                    <rect x="14" y="4" width="4" height="16"></rect>
+                  </svg>
+                </button>
+
+                <button class="ctrl-btn" id="btn-rewind-10" title="Retroceder 10 segundos">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M1 4v6h6"></path>
+                    <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                  </svg>
+                </button>
+
+                <button class="ctrl-btn" id="btn-forward-10" title="Adelantar 10 segundos">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M23 4v6h-6"></path>
+                    <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                  </svg>
+                </button>
+
+                <!-- Volume -->
+                <div class="volume-control-group">
+                  <button class="ctrl-btn" id="btn-volume-toggle" title="Silenciar / Activar Sonido">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" id="icon-vol-high">
+                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                      <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                    </svg>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" id="icon-vol-mute" style="display:none;">
+                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                      <line x1="23" y1="9" x2="17" y2="15"></line>
+                      <line x1="17" y1="9" x2="23" y2="15"></line>
+                    </svg>
+                  </button>
+                  <input type="range" class="volume-slider" id="volume-slider" min="0" max="1" step="0.05" value="1">
+                </div>
+
+                <!-- Time Counter -->
+                <div class="time-display">
+                  <span class="time-current" id="time-current">00:00</span>
+                  <span>/</span>
+                  <span class="time-duration" id="time-duration">00:00</span>
+                </div>
+              </div>
+
+              <div class="controls-right">
+                <!-- Selector de Calidad / Resolución -->
+                <select class="input-text" id="select-quality" style="padding: 4px 8px; width: 95px; font-size: 0.8rem;" title="Resolución / Calidad de Video">
+                  <option value="auto" selected>Calidad: Auto</option>
+                  <option value="1080p">1080p FHD</option>
+                  <option value="720p">720p HD</option>
+                  <option value="480p">480p SD</option>
+                  <option value="360p">360p</option>
+                </select>
+
+                <!-- Botón Selector de Capítulos -->
+                <button class="ctrl-btn" id="btn-open-chapters" title="Lista y Selector de Capítulos">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="8" y1="6" x2="21" y2="6"></line>
+                    <line x1="8" y1="12" x2="21" y2="12"></line>
+                    <line x1="8" y1="18" x2="21" y2="18"></line>
+                    <circle cx="4" cy="6" r="1.5" fill="currentColor"></circle>
+                    <circle cx="4" cy="12" r="1.5" fill="currentColor"></circle>
+                    <circle cx="4" cy="18" r="1.5" fill="currentColor"></circle>
+                  </svg>
+                </button>
+
+                <!-- Playback Speed -->
+                <select class="input-text" id="select-speed" style="padding: 4px 8px; width: 75px; font-size: 0.8rem;" title="Velocidad de reproducción">
+                  <option value="0.5">0.5x</option>
+                  <option value="0.75">0.75x</option>
+                  <option value="1" selected>1.0x</option>
+                  <option value="1.25">1.25x</option>
+                  <option value="1.5">1.5x</option>
+                  <option value="1.75">1.75x</option>
+                  <option value="2">2.0x</option>
+                  <option value="2.5">2.5x</option>
+                </select>
+                <button type="button" class="ctrl-btn" id="btn-quick-clip" title="Recortar desde el momento actual">Recortar</button>
+                <button type="button" class="ctrl-btn" id="btn-mark-moment" title="Guardar este momento para un posible Short" disabled>Marcar</button>
+                <button type="button" class="ctrl-btn" id="btn-capture-frame" title="Guardar el fotograma actual como imagen PNG" aria-label="Capturar imagen del video" disabled>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 4h-4L8 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-4z"/><circle cx="12" cy="13" r="4"/></svg>
+                </button>
+
+                <!-- Aspect Ratio Switcher -->
+                <button class="ctrl-btn" id="btn-aspect-ratio" title="Ajuste de Pantalla (16:9 / Relleno / Original)">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="2" y="3" width="20" height="18" rx="2"></rect>
+                    <line x1="8" y1="12" x2="16" y2="12"></line>
+                  </svg>
+                </button>
+
+                <!-- Picture in Picture -->
+                <button class="ctrl-btn" id="btn-pip" title="Modo PiP (Ventana Flotante)">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+                    <rect x="12" y="9" width="8" height="6" rx="1"></rect>
+                  </svg>
+                </button>
+
+                <!-- Fullscreen -->
+                <button class="ctrl-btn" id="btn-fullscreen" title="Pantalla Completa">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" id="icon-fullscreen-enter">
+                    <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+                  </svg>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" id="icon-fullscreen-exit" style="display:none;">
+                    <path d="M4 14h6v6m10-10h-6V4m0 16v-6h6M4 10h6V4"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Video Metadata Strip -->
+        <section id="moment-panel" class="moment-panel" aria-label="Momentos para Shorts" hidden>
+          <h3>Momentos para Shorts <small>Guardados en esta pestaña. Pulsa el tiempo para volver.</small></h3>
+          <div id="moment-list"></div>
+        </section>
+        <div class="video-meta-bar">
+          <div class="meta-info-block">
+            <h3 class="meta-video-title" id="video-title">Esperando transmisión...</h3>
+            <div class="meta-video-tags">
+              <span class="meta-pill codec" id="video-format-tag">STREAM: AUTO</span>
+              <span class="meta-pill" id="video-resolution-tag">RES: --</span>
+              <span class="meta-pill" id="video-source-tag">ORIGEN: DLNA / Standby</span>
+            </div>
+          </div>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <button class="btn btn-download-highlight" id="btn-download-meta" style="padding: 10px 18px;" title="Descargar video">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>Descargar Video</span>
+            </button>
+            <button class="btn btn-secondary btn-icon-only" id="btn-download-custom-meta" style="width: 42px; height: 42px;" title="Descargar y personalizar nombre/carpeta manualmente">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- === BARRA DE NAVEGACIÓN DE EPISODIOS === -->
+        <div class="episode-nav-bar" id="episode-nav-bar" style="display:none;">
+          <!-- Info de la serie detectada -->
+          <div class="epnav-series-info">
+            <div class="epnav-series-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <rect x="2" y="7" width="20" height="15" rx="2" ry="2"></rect>
+                <polyline points="17 2 12 7 7 2"></polyline>
+              </svg>
+            </div>
+            <div class="epnav-series-texts">
+              <span class="epnav-series-name" id="epnav-series-name">Serie</span>
+              <span class="epnav-ep-badge" id="epnav-ep-badge">Cap. 1</span>
+            </div>
+          </div>
+
+          <!-- Controles centrales -->
+          <div class="epnav-controls">
+            <button class="epnav-btn" id="btn-prev-episode" title="Capítulo Anterior" disabled>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <polygon points="19 20 9 12 19 4 19 20"></polygon>
+                <line x1="5" y1="19" x2="5" y2="5"></line>
+              </svg>
+              <span>Anterior</span>
+            </button>
+
+            <div class="epnav-selector-wrap">
+              <label class="epnav-select-label">Ir al capítulo:</label>
+              <select class="epnav-select" id="select-episode-jump" title="Seleccionar capítulo">
+                <option>— seleccionar —</option>
+              </select>
+            </div>
+
+            <button class="epnav-btn epnav-btn-next" id="btn-next-episode" title="Siguiente Capítulo" disabled>
+              <span>Siguiente</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <polygon points="5 4 15 12 5 20 5 4"></polygon>
+                <line x1="19" y1="5" x2="19" y2="19"></line>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Auto-avance toggle -->
+          <div class="epnav-autoplay-toggle" title="Al terminar un capítulo, pasar al siguiente automáticamente">
+            <label class="epnav-toggle-label" for="toggle-autoplay">
+              <span>Auto-avance</span>
+              <div class="toggle-switch">
+                <input type="checkbox" id="toggle-autoplay" checked>
+                <span class="toggle-slider"></span>
+              </div>
+            </label>
+          </div>
+        </div>
+        <!-- === FIN BARRA DE NAVEGACIÓN === -->
+
+      </section>
+
+      <!-- Right Column: Sidebar (Download Hub, Manual Cast, Diagnostics) -->
+      <aside class="side-panel">
+
+        <!-- Panel 1: Gestor de Descargas -->
+        <div class="panel-card">
+          <div class="card-header">
+            <div class="card-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>Gestor de Descargas</span>
+            </div>
+            <span class="meta-pill" id="dl-count-badge">0 activas</span>
+          </div>
+
+          <div class="downloads-list" id="downloads-container">
+            <div style="padding: 16px; text-align: center; color: var(--text-dim); font-size: 0.85rem;">
+              No hay descargas en curso. Cuando se transmita un video presiona <strong>"Descargar Video"</strong>.
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 2: Transmitir URL Manual o Probar Stream -->
+        <div class="panel-card">
+          <div class="card-header">
+            <div class="card-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="2" y1="12" x2="22" y2="12"></line>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+              </svg>
+              <span>Transmisión Manual / URL Directa</span>
+            </div>
+          </div>
+
+          <form id="form-direct-cast" class="direct-cast-input-box">
+            <input type="url" class="input-text" id="input-direct-url" placeholder="Pega URL de video (MP4, HLS .m3u8, etc.)" required>
+            <button type="submit" class="btn btn-primary" style="padding: 8px 14px;">Reproducir</button>
+          </form>
+
+          <div style="margin-top: 6px;">
+            <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 6px;">Streams de Prueba:</div>
+            <div class="preset-buttons-row">
+              <button type="button" class="preset-chip" data-url="https://vjs.zencdn.net/v/oceans.mp4" data-title="Oceans (Video HD)">Oceans HD</button>
+              <button type="button" class="preset-chip" data-url="https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8" data-title="Big Buck Bunny HLS Multi-bitrate">HLS Multi-Bitrate</button>
+              <button type="button" class="preset-chip" data-url="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4" data-title="Naturaleza (MP4)">Flores MDN</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 3: Consola de Diagnóstico & Eventos UPnP -->
+        <div class="panel-card">
+          <div class="card-header">
+            <div class="card-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="4 17 10 11 4 5"></polyline>
+                <line x1="12" y1="19" x2="20" y2="19"></line>
+              </svg>
+              <span>Consola de Diagnóstico Wi-Fi</span>
+            </div>
+            <button class="btn btn-secondary btn-icon-only" id="btn-clear-logs" style="width: 26px; height: 26px;" title="Limpiar logs">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              </svg>
+            </button>
+          </div>
+
+          <div class="log-console" id="log-console">
+            <!-- Event logs will populate here -->
+          </div>
+        </div>
+
+      </aside>
+
+    </main>
+    </div><!-- End of tab-player-view -->
+
+    <!-- TAB 2: Vista de Biblioteca de Series y Películas -->
+    <div id="tab-library-view" class="tab-content" style="display: none; width: 100%;">
+      <section class="library-section">
+
+        <!-- Top Bar de la Biblioteca -->
+        <div class="library-topbar">
+          <div style="display: flex; align-items: center; gap: 14px;">
+            <div class="brand-logo" style="width: 44px; height: 44px; font-size: 20px;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+              </svg>
+            </div>
+            <div>
+              <h2 style="font-size: 1.3rem; font-weight: 800; color: #ffffff;">Biblioteca de Series y Películas</h2>
+              <p style="font-size: 0.82rem; color: var(--text-muted);">Videos organizados con control de carpetas, capítulos y formatos</p>
+            </div>
+          </div>
+
+          <!-- Buscador en tiempo real -->
+          <div class="library-search-box">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="lib-search-input" class="library-search-input" placeholder="Buscar video, capítulo o serie...">
+          </div>
+
+          <div class="library-stats-pills">
+            <span class="status-badge" id="lib-total-series">0 Series</span>
+            <span class="status-badge" id="lib-total-episodes">0 Capítulos</span>
+            <span class="status-badge" id="lib-total-size">0 MB</span>
+          </div>
+
+          <div class="library-view-switcher">
+            <button class="lib-view-btn active" id="btn-view-list" title="Vista Expandida Cómoda">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="8" y1="6" x2="21" y2="6"></line>
+                <line x1="8" y1="12" x2="21" y2="12"></line>
+                <line x1="8" y1="18" x2="21" y2="18"></line>
+                <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                <line x1="3" y1="18" x2="3.01" y2="18"></line>
+              </svg>
+              <span>Lista Amplia</span>
+            </button>
+            <button class="lib-view-btn" id="btn-view-grid" title="Vista en Cuadrícula">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="7" height="7"></rect>
+                <rect x="14" y="3" width="7" height="7"></rect>
+                <rect x="14" y="14" width="7" height="7"></rect>
+                <rect x="3" y="14" width="7" height="7"></rect>
+              </svg>
+              <span>Cuadrícula</span>
+            </button>
+          </div>
+
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <button class="btn btn-primary" id="btn-open-downloads-folder" title="Abrir carpeta en Windows Explorer">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+              </svg>
+              <span>Abrir en Windows</span>
+            </button>
+            <button class="btn btn-secondary btn-icon-only" id="btn-refresh-library" title="Actualizar Biblioteca">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Grid de Carpetas de Series -->
+        <div class="series-grid" id="library-series-grid">
+          <div class="empty-library-box">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <h3 style="font-size: 1.1rem; font-weight: 600;">No hay videos o series descargadas aún</h3>
+            <p style="font-size: 0.85rem; max-width: 420px;">
+              Transmite un video desde tu tablet o usa el botón <strong>"Descargar Video"</strong>. Las series se organizarán automáticamente en carpetas separadas con el formato <code>T1_1_nombre_serie.mp4</code>.
+            </p>
+          </div>
+        </div>
+
+      </section>
+    </div>
+
+    <!-- TAB 3: Vista de Conexión USB y Proyección de Pantalla -->
+    <div id="tab-usb-view" class="tab-content" style="width: 100%; display: none;">
+      <section class="usb-dashboard-section" style="padding: 16px 24px;">
+
+        <!-- Hero Header USB -->
+        <div class="usb-hero-card" style="background: linear-gradient(135deg, rgba(0, 242, 254, 0.08) 0%, rgba(121, 40, 202, 0.08) 100%); border: 1px solid var(--border-glass-glow); border-radius: var(--radius-lg); padding: 20px 24px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; backdrop-filter: blur(12px);">
+          <div>
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
+              <span class="meta-pill" style="background: rgba(0, 242, 254, 0.2); color: var(--primary); border: 1px solid var(--primary); font-weight: 700;">PROYECCIÓN ULTRA-FAST</span>
+              <span style="font-size: 0.8rem; color: var(--text-muted);">Latencia &lt; 35ms • 60 FPS • Sin depender de Wi-Fi</span>
+            </div>
+            <h2 style="font-size: 1.4rem; font-weight: 800; color: var(--text-main); margin-bottom: 4px;">
+              Proyección de Pantalla por Cable USB
+            </h2>
+            <p style="font-size: 0.88rem; color: var(--text-muted); max-width: 650px;">
+              Transmite la pantalla completa de tu teléfono o tablet a máxima resolución y tasa de cuadros. Mira cualquier app (TikTok, YouTube, WhatsApp, juegos, etc.) con sonido directo a tu PC y apagando la pantalla del móvil para ahorrar batería.
+            </p>
+          </div>
+
+          <div style="display: flex; gap: 10px; align-items: center;">
+            <button class="btn btn-secondary" id="btn-usb-detect" title="Buscar celulares conectados por cable">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+              </svg>
+              <span>Detectar Dispositivo</span>
+            </button>
+            <button class="btn btn-secondary btn-icon-only" id="btn-usb-help" title="Cómo activar Depuración USB">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Banner de Descarga de Herramientas Scrcpy (Visible si no están presentes) -->
+        <div id="usb-tools-banner" style="display: none; background: rgba(245, 158, 11, 0.12); border: 1px solid var(--color-warning); border-radius: var(--radius-md); padding: 14px 20px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px;">
+          <div>
+            <div style="font-weight: 700; color: var(--color-warning); font-size: 0.95rem; margin-bottom: 2px;">
+              Herramientas de Proyección Scrcpy / ADB no detectadas
+            </div>
+            <div style="font-size: 0.85rem; color: var(--text-muted);">
+              Para proyectar por cable necesitamos el motor oficial portable de Scrcpy (~40MB). No requiere instalación en Windows.
+            </div>
+          </div>
+          <button class="btn btn-primary" id="btn-download-scrcpy" style="padding: 8px 16px; white-space: nowrap;">
+            <span>Descargar Automáticamente</span>
+          </button>
+        </div>
+
+        <!-- Grid Principal USB: Dispositivo + Opciones de Proyección -->
+        <div style="display: grid; grid-template-columns: 340px 1fr; gap: 20px; margin-bottom: 24px;" id="usb-main-grid">
+
+          <!-- Columna Izquierda: Tarjeta del Dispositivo Móvil -->
+          <div class="panel-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+              <div class="card-header" style="margin-bottom: 16px;">
+                <div class="card-title">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+                    <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                  </svg>
+                  <span>Móvil Conectado</span>
+                </div>
+                <span class="status-badge" id="usb-device-badge">Desconectado</span>
+              </div>
+
+              <!-- Vista cuando NO hay dispositivo -->
+              <div id="usb-no-device-state" style="padding: 24px 12px; text-align: center;">
+                <div style="width: 56px; height: 56px; border-radius: 50%; background: rgba(255, 255, 255, 0.05); display: flex; align-items: center; justify-content: center; margin: 0 auto 14px auto;">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" stroke-width="1.8">
+                    <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+                    <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                  </svg>
+                </div>
+                <h4 style="font-size: 0.95rem; font-weight: 600; margin-bottom: 6px;">Esperando conexión USB</h4>
+                <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; margin-bottom: 14px;">
+                  Conecta tu teléfono a la PC por cable USB. Asegúrate de activar <strong>Opciones de Desarrollador</strong> y <strong>Depuración USB</strong> en el móvil.
+                </p>
+                <div style="font-size: 0.75rem; color: var(--primary); background: rgba(0, 242, 254, 0.08); padding: 8px 12px; border-radius: var(--radius-sm); text-align: left;">
+                  💡 <strong>Tip rápido:</strong> En Android ve a Ajustes &gt; Acerca del teléfono &gt; Toca 7 veces "Número de compilación" para desbloquear el modo desarrollador.
+                </div>
+              </div>
+
+              <!-- Vista cuando SÍ hay dispositivo conectado -->
+              <div id="usb-device-connected-state" style="display: none;">
+                <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 16px; background: rgba(255, 255, 255, 0.03); padding: 14px; border-radius: var(--radius-md); border: 1px solid var(--border-glass);">
+                  <div style="width: 44px; height: 44px; border-radius: var(--radius-md); background: var(--accent-gradient); display: flex; align-items: center; justify-content: center; color: #000; font-weight: 800; font-size: 1.2rem;">
+                    📱
+                  </div>
+                  <div style="flex: 1; overflow: hidden;">
+                    <h4 id="usb-device-model-text" style="font-size: 1rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px;">
+                      Android Device
+                    </h4>
+                    <span id="usb-device-serial-text" style="font-size: 0.75rem; color: var(--text-dim); font-family: var(--font-mono);">
+                      Serial: --
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Batería y Estadísticas -->
+                <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px;">
+                  <div style="display: flex; justify-content: space-between; font-size: 0.82rem;">
+                    <span style="color: var(--text-muted); display: flex; align-items: center; gap: 6px;">
+                      <span>🔋 Nivel de Batería</span>
+                      <span id="usb-battery-charging-indicator" style="display: none; color: var(--color-success); font-size: 0.72rem;">(⚡ Cargando)</span>
+                    </span>
+                    <span id="usb-battery-pct-text" style="font-weight: 700; color: var(--text-bright);">100%</span>
+                  </div>
+                  <div style="width: 100%; height: 8px; background: rgba(255, 255, 255, 0.08); border-radius: 4px; overflow: hidden;">
+                    <div id="usb-battery-bar" style="width: 100%; height: 100%; background: var(--color-success); transition: width 0.4s ease;"></div>
+                  </div>
+                </div>
+
+                <!-- Especificaciones del celular -->
+                <div style="background: rgba(0, 0, 0, 0.2); border-radius: var(--radius-sm); padding: 10px; font-size: 0.78rem; display: flex; flex-direction: column; gap: 6px;">
+                  <div style="display: flex; justify-content: space-between;">
+                    <span style="color: var(--text-dim);">Resolución del panel:</span>
+                    <span id="usb-device-res-text" style="font-family: var(--font-mono); color: var(--text-main);">1080x2400</span>
+                  </div>
+                  <div style="display: flex; justify-content: space-between;">
+                    <span style="color: var(--text-dim);">Versión de Android:</span>
+                    <span id="usb-device-os-text" style="font-family: var(--font-mono); color: var(--text-main);">Android 13</span>
+                  </div>
+                  <div style="display: flex; justify-content: space-between;">
+                    <span style="color: var(--text-dim);">Conexión directa:</span>
+                    <span style="color: var(--primary); font-weight: 600;">USB Alta Velocidad</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div style="margin-top: 16px; pt: 12px; border-top: 1px solid var(--border-glass);">
+              <div style="font-size: 0.75rem; color: var(--text-dim); text-align: center;">
+                Puerto inverso ADB activo: <code style="color: var(--accent-cyan);">localhost:3000</code> en el móvil
+              </div>
+            </div>
+          </div>
+
+          <!-- Columna Derecha: Opciones y Controles de Proyección -->
+          <div class="panel-card">
+            <div class="card-header" style="margin-bottom: 16px;">
+              <div class="card-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                </svg>
+                <span>Configuración de Proyección en Tiempo Real</span>
+              </div>
+              <span class="meta-pill" id="usb-mirror-status-badge" style="background: rgba(255, 255, 255, 0.08);">Inactivo</span>
+            </div>
+
+            <!-- Selectores de Resolución, FPS y Bitrate -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 20px;">
+
+              <!-- Selector de Resolución de Proyección -->
+              <div>
+                <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 6px; font-weight: 600;">
+                  Resolución de Proyección:
+                </label>
+                <select class="input-text" id="select-mirror-res" style="width: 100%; padding: 8px 12px; font-size: 0.88rem;">
+                  <option value="1080p" selected>1080p Full HD (1920x1080) - Recomendada</option>
+                  <option value="720p">720p HD (1280x720) - Máximo Rendimiento</option>
+                  <option value="1440p">1440p 2K (2560x1440) - Ultra Detalle</option>
+                  <option value="480p">480p SD (Ahorro de recursos)</option>
+                  <option value="native">Resolución Nativa del Móvil</option>
+                </select>
+              </div>
+
+              <!-- Selector de FPS -->
+              <div>
+                <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 6px; font-weight: 600;">
+                  Tasa de Cuadros (FPS):
+                </label>
+                <select class="input-text" id="select-mirror-fps" style="width: 100%; padding: 8px 12px; font-size: 0.88rem;">
+                  <option value="60" selected>60 FPS (Ultra Fluido / Cine)</option>
+                  <option value="30">30 FPS (Bajo consumo de CPU)</option>
+                </select>
+              </div>
+
+              <!-- Selector de Bitrate -->
+              <div>
+                <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 6px; font-weight: 600;">
+                  Bitrate de Video:
+                </label>
+                <select class="input-text" id="select-mirror-bitrate" style="width: 100%; padding: 8px 12px; font-size: 0.88rem;">
+                  <option value="16M">16 Mbps (Máxima Calidad Visual)</option>
+                  <option value="8M" selected>8 Mbps (Equilibrado)</option>
+                  <option value="4M">4 Mbps (Ligero)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Toggles y Opciones de Confort -->
+            <div style="background: rgba(0, 0, 0, 0.2); border-radius: var(--radius-md); padding: 14px; margin-bottom: 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px;">
+
+              <!-- Toggle: Apagar pantalla física del móvil -->
+              <label style="display: flex; align-items: center; justify-content: space-between; cursor: pointer;" title="La pantalla física de tu celular se apaga pero se sigue viendo en la PC. Evita que el celular se caliente y ahorra batería.">
+                <div>
+                    <div style="font-size: 0.85rem; font-weight: 600; color: var(--text-main);">Apagar Pantalla del Celular</div>
+                    <div style="font-size: 0.72rem; color: var(--text-muted);" id="label-screen-off-desc">El móvil no se calienta ni consume batería</div>
+                </div>
+                <div class="toggle-switch">
+                  <input type="checkbox" id="toggle-mirror-screen-off">
+                  <span class="toggle-slider"></span>
+                </div>
+              </label>
+
+              <!-- Toggle: Transmitir Audio a PC -->
+              <label style="display: flex; align-items: center; justify-content: space-between; cursor: pointer;" title="Envía el audio del teléfono a los altavoces de tu computadora">
+                <div>
+                  <div style="font-size: 0.85rem; font-weight: 600; color: var(--text-main);">Audio Directo a la PC</div>
+                  <div style="font-size: 0.72rem; color: var(--text-muted);">Sonido por altavoces o auriculares de la PC</div>
+                </div>
+                <div class="toggle-switch">
+                  <input type="checkbox" id="toggle-mirror-audio" checked>
+                  <span class="toggle-slider"></span>
+                </div>
+              </label>
+
+              <!-- Toggle: Control con Ratón y Teclado -->
+              <label style="display: flex; align-items: center; justify-content: space-between; cursor: pointer;" title="Permite hacer clics, gestos y escribir en el móvil desde la computadora">
+                <div>
+                  <div style="font-size: 0.85rem; font-weight: 600; color: var(--text-main);">Control con Mouse y Teclado</div>
+                  <div style="font-size: 0.72rem; color: var(--text-muted);">Clics, gestos y escritura desde la PC</div>
+                </div>
+                <div class="toggle-switch">
+                  <input type="checkbox" id="toggle-mirror-control" checked>
+                  <span class="toggle-slider"></span>
+                </div>
+              </label>
+
+              <!-- Toggle: Mantener despierto -->
+              <label style="display: flex; align-items: center; justify-content: space-between; cursor: pointer;" title="Evita que el celular entre en suspensión mientras estás viendo videos">
+                <div>
+                  <div style="font-size: 0.85rem; font-weight: 600; color: var(--text-main);">Mantener Despierto</div>
+                  <div style="font-size: 0.72rem; color: var(--text-muted);">Evita que el móvil entre en reposo</div>
+                </div>
+                <div class="toggle-switch">
+                  <input type="checkbox" id="toggle-mirror-stay-awake" checked>
+                  <span class="toggle-slider"></span>
+                </div>
+              </label>
+            </div>
+
+            <!-- Botones de Acción para Proyección -->
+            <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
+              <button class="btn btn-primary" id="btn-launch-xuper" style="background: linear-gradient(135deg, #ff0080 0%, #7928ca 100%); border: none; padding: 12px 24px; font-size: 0.95rem; font-weight: 700; box-shadow: 0 0 25px rgba(255, 0, 128, 0.4);" title="Abrir y ver la app Xuper TV de tu móvil en la pantalla de la PC">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                  <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                </svg>
+                <span>📺 Proyectar App Xuper TV</span>
+              </button>
+
+              <button class="btn btn-primary" id="btn-usb-start-mirror" style="padding: 12px 20px; font-size: 0.95rem; font-weight: 700; box-shadow: var(--shadow-glow);">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                  <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                </svg>
+                <span>🚀 Proyectar Pantalla</span>
+              </button>
+
+              <button class="btn btn-secondary" id="btn-usb-stop-mirror" style="padding: 12px 20px; font-size: 0.95rem;" disabled>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                  <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+                </svg>
+                <span>⏹ Detener</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sección de Videos y Capítulos en la Memoria del Celular -->
+        <div class="panel-card" style="margin-bottom: 24px;">
+          <div class="card-header" style="margin-bottom: 14px;">
+            <div class="card-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+              </svg>
+              <span>Explorador de Videos y Capítulos en el Celular</span>
+            </div>
+            <button class="btn btn-secondary" id="btn-usb-scan-files" style="padding: 6px 14px; font-size: 0.8rem;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+              </svg>
+              <span>Escanear Videos del Móvil</span>
+            </button>
+          </div>
+
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 16px;">
+            Explora y reproduce directamente en la PC los videos guardados en tu teléfono (Descargas, WhatsApp, Movies, Galería) sin copiarlos previamente.
+          </p>
+
+          <div id="usb-device-files-list" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px;">
+            <div style="padding: 24px; text-align: center; color: var(--text-dim); font-size: 0.85rem; grid-column: 1 / -1; background: rgba(0, 0, 0, 0.15); border-radius: var(--radius-md);">
+              Conecta tu celular por USB y presiona <strong>"Escanear Videos del Móvil"</strong> para listar los videos locales y capítulos.
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </div>
+
+    <!-- TAB 4: Vista de Recortador de Clips Web -->
+    <div id="tab-clipper-view" class="tab-content" style="width: 100%; display: none;">
+      <section class="clipper-dashboard-section" style="max-width: 1300px; margin: 0 auto; padding: 20px 24px;">
+
+        <!-- Header Banner -->
+        <div class="clipper-hero-banner" style="background: linear-gradient(135deg, rgba(0, 242, 254, 0.12) 0%, rgba(121, 40, 202, 0.15) 100%); border: 1px solid rgba(0, 242, 254, 0.25); border-radius: var(--radius-lg); padding: 20px 24px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;">
+          <div>
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
+              <span style="font-size: 1.5rem;">✂️</span>
+              <h2 style="font-size: 1.35rem; font-weight: 800; color: var(--text-main); margin: 0; letter-spacing: -0.5px;">
+                Extractor y Recortador de Clips HD
+              </h2>
+              <span class="meta-pill" style="background: var(--primary-glow); color: var(--primary); font-weight: 700; border: 1px solid rgba(0, 242, 254, 0.4);">
+                Recortes precisos en MP4
+              </span>
+            </div>
+            <p style="font-size: 0.88rem; color: var(--text-muted); margin: 0;">
+              Descarga y recorta fragmentos exactos sin bajar el video completo. Compatible con Facebook Live DASH (bypass ventana 20s), YouTube y enlaces directos.
+            </p>
+          </div>
+          <div style="display: flex; gap: 10px;">
+            <button type="button" class="btn btn-secondary" id="clipper-btn-open-folder" title="Abrir carpeta de clips guardados">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+              </svg>
+              <span>Carpeta de Clips</span>
+            </button>
+            <button type="button" class="btn btn-secondary" id="clipper-btn-refresh-history" title="Refrescar historial de clips">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+              </svg>
+              <span>Refrescar</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2 Columns Grid: Left (Form & Progress) | Right (Player Result & History) -->
+        <div style="display: grid; grid-template-columns: minmax(360px, 1.25fr) minmax(360px, 1fr); gap: 24px; align-items: start;">
+
+          <!-- LEFT COLUMN: Form & Progress Monitor -->
+          <div style="display: flex; flex-direction: column; gap: 20px;">
+
+            <!-- Card: Formulario de Parámetros -->
+            <div class="panel-card" style="padding: 24px;">
+              <div class="card-header" style="margin-bottom: 18px;">
+                <div class="card-title">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                  </svg>
+                  <span>1. Enlace del Video y Marcas de Tiempo</span>
+                </div>
+              </div>
+
+              <!-- Input URL -->
+              <div style="margin-bottom: 18px;">
+                <label style="font-size: 0.82rem; color: var(--text-muted); display: block; margin-bottom: 6px; font-weight: 600;">
+                  URL del Video (Facebook, YouTube o enlace directo):
+                </label>
+                <div class="clipper-url-row" style="display: flex; gap: 8px;">
+                  <input type="text" class="input-text" id="clipper-input-url" aria-label="Enlace del video a recortar" placeholder="Pega un enlace o usa el video del reproductor" style="flex: 1; min-width: 0; padding: 10px 14px; font-size: 0.9rem;">
+                  <button type="button" class="btn btn-secondary" id="clipper-btn-paste" title="Pegar desde el portapapeles">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                    </svg>
+                    <span>Pegar</span>
+                  </button>
+                  <button type="button" class="btn btn-primary" id="clipper-btn-analyze" title="Consultar metadatos y duración">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="11" cy="11" r="8"></circle>
+                      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <span>Analizar</span>
+                  </button>
+                </div>
+              </div>
+
+              <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;">
+                <button type="button" class="btn btn-secondary" id="clipper-use-player">Usar video del reproductor</button>
+                <button type="button" class="btn btn-secondary" id="clipper-mark-start">Marcar inicio aquí</button>
+                <button type="button" class="btn btn-secondary" id="clipper-mark-end">Marcar final aquí</button>
+                <button type="button" class="btn btn-secondary" id="clipper-return-player">Volver al video</button>
+              </div>
+              <p style="color: var(--text-muted); margin-bottom: 16px;" id="clipper-selection-help" aria-live="polite">Elige el video, marca el inicio y el final, y descarga el recorte. También puedes escribir los tiempos.</p>
+
+              <!-- Video Meta Card (Mini preview tras analizar) -->
+              <div id="clipper-meta-box" style="display: flex; gap: 14px; background: rgba(0, 0, 0, 0.3); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 12px; margin-bottom: 18px; align-items: center;">
+                <img id="clipper-meta-thumb" src="" alt="Thumbnail" style="width: 80px; height: 50px; object-fit: cover; border-radius: 6px; background: #111; display: none;">
+                <div style="flex: 1; min-width: 0;">
+                  <div id="clipper-meta-title" style="font-size: 0.88rem; font-weight: 700; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                    Selecciona un video para consultar sus datos
+                  </div>
+                  <div style="display: flex; gap: 10px; font-size: 0.76rem; color: var(--text-dim); margin-top: 4px; align-items: center; flex-wrap: wrap;">
+                    <span id="clipper-meta-duration">Duración: —</span>
+                    <span>•</span>
+                    <span id="clipper-meta-source" style="color: var(--primary);">Facebook DASH</span>
+                    <span>•</span>
+                    <span class="meta-pill" style="font-size: 0.68rem; padding: 2px 6px; background: rgba(0, 242, 254, 0.15); color: var(--primary);">Resolución del origen</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Selectores de Tiempo Inicio / Fin -->
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 12px;">
+                <div>
+                  <label style="font-size: 0.82rem; color: var(--text-muted); display: block; margin-bottom: 6px; font-weight: 600;">
+                    ⏱️ Inicio del Clip (HH:MM:SS o MM:SS):
+                  </label>
+                  <input type="text" class="input-text" id="clipper-input-start" aria-label="Inicio del recorte" placeholder="00:00" value="00:00" style="width: 100%; padding: 10px 14px; font-family: var(--font-mono); font-size: 1.05rem; font-weight: 700; text-align: center; color: var(--primary);">
+                </div>
+                <div>
+                  <label style="font-size: 0.82rem; color: var(--text-muted); display: block; margin-bottom: 6px; font-weight: 600;">
+                    ⏱️ Fin del Clip (HH:MM:SS o MM:SS):
+                  </label>
+                  <input type="text" class="input-text" id="clipper-input-end" aria-label="Final del recorte" placeholder="00:30" value="00:30" style="width: 100%; padding: 10px 14px; font-family: var(--font-mono); font-size: 1.05rem; font-weight: 700; text-align: center; color: var(--primary);">
+                </div>
+              </div>
+
+              <!-- Quick Duration Chips & Live Duration Calc -->
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                  <span style="font-size: 0.75rem; color: var(--text-dim); text-transform: uppercase; font-weight: 700;">Sumar a fin:</span>
+                  <button type="button" class="btn btn-secondary duration-chip" data-secs="15" style="padding: 3px 8px; font-size: 0.75rem;">+15s</button>
+                  <button type="button" class="btn btn-secondary duration-chip" data-secs="30" style="padding: 3px 8px; font-size: 0.75rem;">+30s</button>
+                  <button type="button" class="btn btn-secondary duration-chip" data-secs="60" style="padding: 3px 8px; font-size: 0.75rem;">+1 min</button>
+                  <button type="button" class="btn btn-secondary duration-chip" data-secs="120" style="padding: 3px 8px; font-size: 0.75rem;">+2 min</button>
+                  <button type="button" class="btn btn-secondary duration-chip" data-secs="300" style="padding: 3px 8px; font-size: 0.75rem;">+5 min</button>
+                </div>
+                <div style="font-size: 0.82rem; background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.2); padding: 4px 10px; border-radius: 6px;">
+                  Duración calculada: <strong id="clipper-live-duration" style="color: var(--primary); font-family: var(--font-mono);">00:01:00 (60s)</strong>
+                </div>
+              </div>
+
+              <!-- Nombre personalizado de salida -->
+              <div style="margin-bottom: 22px;">
+                <label style="font-size: 0.82rem; color: var(--text-muted); display: block; margin-bottom: 6px; font-weight: 600;">
+                  Nombre personalizado del archivo (opcional):
+                </label>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <input type="text" class="input-text" id="clipper-input-filename" placeholder="clip_1_41_00_a_1_42_00" style="flex: 1; padding: 9px 12px; font-size: 0.88rem;">
+                  <span style="font-size: 0.85rem; color: var(--text-dim); font-family: var(--font-mono);">.mp4</span>
+                </div>
+              </div>
+
+              <!-- Botón Acción Principal -->
+              <div style="display: flex; gap: 12px;">
+                <button type="button" class="btn btn-primary" id="clipper-btn-submit" style="flex: 1; padding: 14px 20px; font-size: 1rem; font-weight: 700; box-shadow: var(--shadow-glow); justify-content: center;">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                  </svg>
+                  <span id="clipper-btn-submit-text">EXTRAER CLIP EN ALTA CALIDAD</span>
+                </button>
+              </div>
+
+            </div>
+
+            <!-- Card: Monitor de Progreso en Vivo y Consola -->
+            <div class="panel-card" id="clipper-progress-box" style="padding: 20px; display: none;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <div class="status-indicator live" style="background: var(--primary); box-shadow: 0 0 8px var(--primary);"></div>
+                  <strong style="font-size: 0.88rem; color: var(--text-main);" id="clipper-status-title">Procesando Clip...</strong>
+                </div>
+                <span id="clipper-status-percent" style="font-family: var(--font-mono); font-weight: 700; color: var(--primary); font-size: 0.95rem;">0%</span>
+              </div>
+
+              <!-- Progress Bar -->
+              <div style="width: 100%; height: 8px; background: rgba(0, 0, 0, 0.4); border-radius: 4px; overflow: hidden; margin-bottom: 12px; border: 1px solid var(--border-glass);">
+                <div id="clipper-progress-bar-fill" style="width: 0%; height: 100%; background: var(--accent-gradient); transition: width 0.3s ease; box-shadow: 0 0 10px rgba(0, 242, 254, 0.5);"></div>
+              </div>
+
+              <!-- Terminal Logs -->
+              <div id="clipper-console-terminal" style="background: #05070a; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 8px; padding: 10px 14px; font-family: var(--font-mono); font-size: 0.78rem; color: #a5b4fc; max-height: 140px; overflow-y: auto; line-height: 1.5; white-space: pre-wrap;">
+[Esperando inicio de tareas...]
+              </div>
+            </div>
+
+          </div>
+
+          <!-- RIGHT COLUMN: Output Result Video & History -->
+          <div style="display: flex; flex-direction: column; gap: 20px;">
+
+            <!-- Card: Resultado / Reproductor de Video Generado -->
+            <div class="panel-card" id="clipper-result-box" style="padding: 20px; border: 1px solid rgba(0, 242, 254, 0.3); background: rgba(18, 24, 38, 0.85);">
+              <div class="card-header" style="margin-bottom: 14px;">
+                <div class="card-title">
+                  <span style="color: var(--color-success); font-size: 1.1rem;">✅</span>
+                  <span id="clipper-result-header-title">Clip Disponible</span>
+                </div>
+                <span class="meta-pill" id="clipper-result-pill-size" style="background: rgba(16, 185, 129, 0.15); color: var(--color-success); font-weight: 700;">
+                  3.76 MB
+                </span>
+              </div>
+
+              <!-- Reproductor HTML5 Integrado -->
+              <div style="background: #000; border-radius: var(--radius-md); overflow: hidden; margin-bottom: 16px; border: 1px solid var(--border-glass); aspect-ratio: 16/9; display: flex; align-items: center; justify-content: center; position: relative;">
+                <video id="clipper-output-video" controls playsinline style="width: 100%; height: 100%; object-fit: contain;"></video>
+              </div>
+
+              <!-- Detalles del Archivo -->
+              <div style="background: rgba(0, 0, 0, 0.25); border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; font-size: 0.82rem; display: flex; flex-direction: column; gap: 4px;">
+                <div style="display: flex; justify-content: space-between;">
+                  <span style="color: var(--text-dim);">Archivo:</span>
+                  <strong style="color: var(--text-main); font-family: var(--font-mono);" id="clipper-result-filename">—</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                  <span style="color: var(--text-dim);">Duración del corte:</span>
+                  <span style="color: var(--primary);" id="clipper-result-duration">00:01:00</span>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                  <span style="color: var(--text-dim);">Calidad:</span>
+                  <span id="clipper-result-quality" style="color: var(--color-success);">Consultando resolución…</span>
+                </div>
+              </div>
+
+              <!-- Botonera de Salida -->
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <a id="clipper-btn-direct-download" href="#" download class="btn btn-primary" style="justify-content: center; padding: 10px; font-size: 0.88rem; text-decoration: none;">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                  <span>Descargar MP4</span>
+                </a>
+                <button type="button" class="btn btn-secondary" id="clipper-btn-play-vlc" style="justify-content: center; padding: 10px; font-size: 0.88rem;">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                  </svg>
+                  <span>Abrir en VLC</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Card: Historial de Clips Recortados -->
+            <div class="panel-card" style="padding: 20px;">
+              <div class="card-header" style="margin-bottom: 14px;">
+                <div class="card-title">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 14 14"></polyline>
+                  </svg>
+                  <span>Historial de Clips en Disco</span>
+                </div>
+                <span class="meta-pill" id="clipper-history-count" style="font-size: 0.7rem; padding: 1px 6px;">0</span>
+              </div>
+
+              <!-- Lista de Clips Guardados -->
+              <div id="clipper-history-list" style="display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto;">
+                <div style="padding: 16px; text-align: center; color: var(--text-dim); font-size: 0.82rem;">
+                  Cargando clips guardados...
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+      </section>
+    </div>
+
+  </div>
+
+  <!-- Modal: Código QR para Conectar Tablet -->
+  <div class="modal-backdrop" id="modal-qr">
+    <div class="modal-container">
+      <div class="modal-header">
+        <h3 class="modal-title">Conectar Tablet por Wi-Fi</h3>
+        <button class="ctrl-btn" id="btn-close-qr-modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="qr-image-wrapper">
+          <img id="qr-image" src="" alt="Código QR de Conexión">
+        </div>
+        <p style="font-size: 0.9rem; color: var(--text-muted);">
+          Escanea este código con la cámara de tu tablet o abre este enlace en su navegador:
+        </p>
+        <div class="quick-connect-info" style="width: 100%; justify-content: center;">
+          <span class="quick-ip-tag" id="modal-qr-link">http://...</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Guía y Solución de Posibles Errores -->
+  <div class="modal-backdrop" id="modal-troubleshooting">
+    <div class="modal-container" style="max-width: 580px; text-align: left;">
+      <div class="modal-header">
+        <h3 class="modal-title">Guía de Conexión y Solución de Errores</h3>
+        <button class="ctrl-btn" id="btn-close-troubleshooting-modal">&times;</button>
+      </div>
+      <div class="modal-body" style="align-items: flex-start; text-align: left; max-height: 480px; overflow-y: auto;">
+        <h4 style="color: var(--primary); margin-bottom: 4px;">1. ¿Cómo transmitir desde mi Tablet con pantalla apagada?</h4>
+        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">
+          Instala en tu tablet cualquier app como <strong>Web Video Caster</strong> (recomendada), <strong>Tubio</strong> o <strong>BubbleUPnP</strong>. Abre el video en la tablet, toca el botón de transmisión y selecciona <strong>"CastScreen Pro (PC)"</strong>. Una vez conectado, ¡puedes bloquear la tablet o apagar su pantalla y el video seguirá reproduciéndose en tu PC!
+        </p>
+
+        <h4 style="color: var(--primary); margin-bottom: 4px;">2. Si la tablet no detecta el PC (Solución de Red):</h4>
+        <ul style="font-size: 0.85rem; color: var(--text-muted); margin-left: 18px; margin-bottom: 12px;">
+          <li>Asegúrate de que la PC y la tablet estén conectadas al <strong>mismo router Wi-Fi</strong> (misma red 2.4GHz o 5GHz).</li>
+          <li>Verifica que tu router no tenga activado el "Aislamiento de AP / Red de Invitados" (AP Isolation).</li>
+          <li>Si Windows Firewall muestra un aviso, asegúrate de permitir conexiones en <strong>Redes Privadas</strong>.</li>
+        </ul>
+
+        <h4 style="color: var(--primary); margin-bottom: 4px;">3. ¿Cómo descargar el video que se está reproduciendo?</h4>
+        <p style="font-size: 0.85rem; color: var(--text-muted);">
+          Haz clic en el botón verde <strong>"Descargar Video"</strong> arriba a la derecha. La aplicación guardará el archivo en alta velocidad en la carpeta <code>downloads/</code> de tu PC y podrás abrirlo en cualquier momento.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Datalist compartido de carpetas existentes en downloads/ -->
+  <datalist id="datalist-existing-folders"></datalist>
+
+  <!-- Modal: Renombrar Archivo o Capítulo Existente -->
+  <div class="modal-backdrop" id="modal-rename">
+    <div class="modal-container" style="max-width: 480px; text-align: left;">
+      <div class="modal-header">
+        <h3 class="modal-title">✏️ Renombrar y Organizar Video</h3>
+        <button class="ctrl-btn" id="btn-close-rename-modal">&times;</button>
+      </div>
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: 14px; text-align: left; align-items: stretch;">
+        <!-- Selector de Modo: Serie vs Personalizado Libre -->
+        <div class="modal-tabs-switch" id="rename-mode-switch">
+          <button type="button" class="modal-tab-btn active" id="btn-rename-mode-series">📺 Modo Serie / Capítulos</button>
+          <button type="button" class="modal-tab-btn" id="btn-rename-mode-custom">📝 Modo Libre Personalizado</button>
+        </div>
+
+        <!-- Campos para Modo Serie -->
+        <div id="rename-panel-series" style="display: flex; flex-direction: column; gap: 12px;">
+          <div>
+            <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Nombre de la Serie / Carpeta:</label>
+            <input type="text" class="input-text" id="rename-series-input" list="datalist-existing-folders" placeholder="Nombre de la Serie (Ej: Dragon Ball Z)" style="width: 100%;">
+          </div>
+          <div style="display: flex; gap: 10px;">
+            <div style="flex: 1;">
+              <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Temporada:</label>
+              <input type="number" class="input-text" id="rename-season-input" value="1" min="1" style="width: 100%;">
+            </div>
+            <div style="flex: 1;">
+              <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Capítulo Nº:</label>
+              <input type="number" class="input-text" id="rename-episode-input" placeholder="Ej: 4" min="1" style="width: 100%;">
+            </div>
+          </div>
+          <div>
+            <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Título del Capítulo (Opcional):</label>
+            <input type="text" class="input-text" id="rename-title-input" placeholder="Ej: El Despertar" style="width: 100%;">
+          </div>
+        </div>
+
+        <!-- Campos para Modo Personalizado Libre -->
+        <div id="rename-panel-custom" style="display: none; flex-direction: column; gap: 12px;">
+          <div>
+            <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Carpeta Destino (en downloads/):</label>
+            <input type="text" class="input-text" id="rename-custom-folder-input" list="datalist-existing-folders" placeholder="Carpeta (Ej: Peliculas, Anime, o vacío para raíz)" style="width: 100%;">
+          </div>
+          <div>
+            <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Nombre del Archivo:</label>
+            <input type="text" class="input-text" id="rename-custom-filename-input" placeholder="Nombre exacto (Ej: Mi Pelicula Especial)" style="width: 100%;">
+          </div>
+        </div>
+
+        <!-- Tarjeta de Vista Previa en Vivo -->
+        <div class="naming-preview-card">
+          <span class="naming-preview-label">Destino en disco:</span>
+          <span class="naming-preview-path" id="rename-live-preview">downloads/...</span>
+        </div>
+
+        <input type="hidden" id="rename-target-filepath">
+        <input type="hidden" id="rename-target-ext" value=".mp4">
+
+        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px;">
+          <button type="button" class="btn btn-secondary" id="btn-cancel-rename">Cancelar</button>
+          <button type="button" class="btn btn-primary" id="btn-confirm-rename">Guardar y Mover</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Descargar y Organizar (Cuando no se detecta capítulo o para personalizar) -->
+  <div class="modal-backdrop" id="modal-download-naming">
+    <div class="modal-container" style="max-width: 500px; text-align: left;">
+      <div class="modal-header">
+        <h3 class="modal-title">📥 Configurar Descarga y Organización</h3>
+        <button class="ctrl-btn" id="btn-close-download-modal">&times;</button>
+      </div>
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: 14px; text-align: left; align-items: stretch;">
+        <!-- Banner de detección -->
+        <div class="naming-alert-banner" id="dl-detection-banner">
+          <span>⚠️ No se detectó qué capítulo es automáticamente. Personaliza la carpeta y el número:</span>
+        </div>
+
+        <!-- Selector de Modo -->
+        <div class="modal-tabs-switch" id="dl-mode-switch">
+          <button type="button" class="modal-tab-btn active" id="btn-dl-mode-series">📺 Guardar como Serie</button>
+          <button type="button" class="modal-tab-btn" id="btn-dl-mode-custom">📝 Nombre Libre / Película</button>
+        </div>
+
+        <!-- Modo Serie -->
+        <div id="dl-panel-series" style="display: flex; flex-direction: column; gap: 12px;">
+          <div>
+            <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Carpeta / Serie:</label>
+            <input type="text" class="input-text" id="dl-series-input" list="datalist-existing-folders" placeholder="Nombre de la Serie (Ej: Dragon Ball Z)" style="width: 100%;">
+          </div>
+          <div style="display: flex; gap: 10px;">
+            <div style="flex: 1;">
+              <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Temporada:</label>
+              <input type="number" class="input-text" id="dl-season-input" value="1" min="1" style="width: 100%;">
+            </div>
+            <div style="flex: 1;">
+              <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Capítulo Nº:</label>
+              <input type="number" class="input-text" id="dl-episode-input" placeholder="Ej: 1" min="1" style="width: 100%;">
+            </div>
+          </div>
+          <div>
+            <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Título del Capítulo (Opcional):</label>
+            <input type="text" class="input-text" id="dl-title-input" placeholder="Ej: El Comienzo" style="width: 100%;">
+          </div>
+        </div>
+
+        <!-- Modo Libre -->
+        <div id="dl-panel-custom" style="display: none; flex-direction: column; gap: 12px;">
+          <div>
+            <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Carpeta Destino:</label>
+            <input type="text" class="input-text" id="dl-custom-folder-input" list="datalist-existing-folders" placeholder="Carpeta (Ej: Peliculas)" style="width: 100%;">
+          </div>
+          <div>
+            <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Nombre del Archivo:</label>
+            <input type="text" class="input-text" id="dl-custom-filename-input" placeholder="Nombre del video (Ej: Especial Navideño)" style="width: 100%;">
+          </div>
+        </div>
+
+        <!-- Vista previa en vivo -->
+        <div class="naming-preview-card">
+          <span class="naming-preview-label">Se guardará como:</span>
+          <span class="naming-preview-path" id="dl-live-preview">downloads/...</span>
+        </div>
+
+        <input type="hidden" id="dl-target-url">
+        <input type="hidden" id="dl-target-raw-title">
+        <input type="hidden" id="dl-target-ext" value=".mp4">
+
+        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px;">
+          <button type="button" class="btn btn-secondary" id="btn-cancel-dl-modal">Cancelar</button>
+          <button type="button" class="btn btn-download-highlight" id="btn-confirm-dl-modal">▶ Iniciar Descarga</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Renombrar Carpeta de Serie Completa -->
+  <div class="modal-backdrop" id="modal-rename-folder">
+    <div class="modal-container" style="max-width: 440px; text-align: left;">
+      <div class="modal-header">
+        <h3 class="modal-title">📁 Renombrar Carpeta de Serie</h3>
+        <button class="ctrl-btn" id="btn-close-rename-folder-modal">&times;</button>
+      </div>
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: 14px; text-align: left; align-items: stretch;">
+        <div>
+          <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Nombre actual:</label>
+          <span id="rename-folder-current-name" style="font-weight: 700; color: var(--accent-cyan); display: block; word-break: break-all;"></span>
+        </div>
+        <div>
+          <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Nuevo nombre de la carpeta:</label>
+          <input type="text" class="input-text" id="rename-folder-new-name-input" placeholder="Ej: Dragon Ball Z (Castellano)" style="width: 100%;">
+        </div>
+        <input type="hidden" id="rename-folder-target-path">
+        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px;">
+          <button type="button" class="btn btn-secondary" id="btn-cancel-rename-folder">Cancelar</button>
+          <button type="button" class="btn btn-primary" id="btn-confirm-rename-folder">Renombrar Carpeta</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Selector de Capítulos y Episodios -->
+  <div class="modal-backdrop" id="modal-chapter-selector">
+    <div class="modal-container" style="max-width: 580px; text-align: left;">
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="8" y1="6" x2="21" y2="6"></line>
+            <line x1="8" y1="12" x2="21" y2="12"></line>
+            <line x1="8" y1="18" x2="21" y2="18"></line>
+            <circle cx="4" cy="6" r="1.5" fill="currentColor"></circle>
+            <circle cx="4" cy="12" r="1.5" fill="currentColor"></circle>
+            <circle cx="4" cy="18" r="1.5" fill="currentColor"></circle>
+          </svg>
+          <h3 class="modal-title">📑 Selector de Capítulos</h3>
+        </div>
+        <button class="ctrl-btn" id="btn-close-chapters-modal">&times;</button>
+      </div>
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: 14px; text-align: left; align-items: stretch; max-height: 520px; overflow-y: auto;">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+          <div>
+            <span style="font-size: 0.72rem; color: var(--text-dim); text-transform: uppercase; font-weight: 700;">Serie / Colección Activa</span>
+            <div id="modal-chapters-series-name" style="font-weight: 700; color: var(--accent-cyan); font-size: 1.05rem;">
+              Todas las Series
+            </div>
+          </div>
+          <input type="text" class="input-text" id="input-search-chapters" placeholder="Filtrar capítulos..." style="padding: 6px 12px; font-size: 0.85rem; width: 170px;">
+        </div>
+
+        <!-- Lista Dinámica de Capítulos -->
+        <div id="modal-chapters-list" style="display: flex; flex-direction: column; gap: 8px; margin-top: 4px;">
+          <div style="padding: 24px; text-align: center; color: var(--text-dim); font-size: 0.85rem;">
+            Cargando capítulos disponibles...
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- JavaScript Application Modules -->
+  <script src="/js/html-safety.js"></script>
+  <script src="/js/ws-client.js"></script>
+  <script src="/js/downloader.js"></script>
+  <script src="/js/library.js"></script>
+  <script src="/js/app.js"></script>
+  <script src="/js/frame-capture.js"></script>
+  <script src="/js/moment-markers.js"></script>
+  <script src="/js/episode-navigator.js"></script>
+  <script src="/js/usb-controller.js"></script>
+  <script src="/js/clipper.js"></script>
+</body>
+</html>
