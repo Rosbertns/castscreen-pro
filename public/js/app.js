@@ -113,6 +113,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let hasTriedProxyFallback = false;
   let hasTriedTranscodeFallback = false;
+  const qualityWidths = { '1080p': 1920, '720p': 1280, '480p': 854 };
+
+  function isTransportStream(url) {
+    return /\.ts(?:$|[?#])|mpegts/i.test(url);
+  }
+
+  function findHlsLevel(levels, quality) {
+    const maximumHeight = parseInt(quality, 10);
+    const maximumWidth = qualityWidths[quality];
+    let best = -1;
+    levels.forEach(({ width, height }, index) => {
+      if (!height || height > maximumHeight || width > maximumWidth) return;
+      if (best === -1 || height > levels[best].height || (height === levels[best].height && width > levels[best].width)) best = index;
+    });
+    return best;
+  }
 
   // ----------------------------------------------------
   // Carga y Reproducción de Videos (HLS y Directo)
@@ -125,6 +141,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     currentVideoUrl = url;
+    selectQuality.value = '1080p';
+    selectQuality.disabled = false;
+    for (const option of selectQuality.options) option.disabled = false;
     currentVideoTitle = title;
     videoTitleEl.textContent = title;
     videoSourceTag.textContent = 'ORIGEN: Activo';
@@ -147,6 +166,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (window.Hls && window.Hls.isSupported()) {
         hls = new window.Hls({
           enableWorker: true,
+          autoStartLoad: false,
           lowLatencyMode: true,
           backBufferLength: 30,
           maxBufferLength: 30,
@@ -182,42 +202,44 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         });
 
-        hls.loadSource(url);
-        hls.attachMedia(video);
-        hls.on(window.Hls.Events.MANIFEST_PARSED, (event, data) => {
-          if (selectQuality && data && data.levels && data.levels.length > 0) {
-            selectQuality.innerHTML = '<option value="auto" selected>Calidad: Auto</option>';
-            data.levels.forEach((lvl, idx) => {
-              const h = lvl.height || 0;
-              const w = lvl.width || 0;
-              const label = h > 0 ? `${h}p (${w}x${h})` : `Nivel ${idx + 1}`;
-              const opt = document.createElement('option');
-              opt.value = idx.toString();
-              opt.textContent = label;
-              selectQuality.appendChild(opt);
-            });
+        selectQuality.disabled = true;
+        hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
+          const level = findHlsLevel(hls.levels, selectQuality.value);
+          for (const option of selectQuality.options) {
+            option.disabled = findHlsLevel(hls.levels, option.value) === -1;
           }
+          if (level !== -1) {
+            hls.startLevel = level;
+            hls.autoLevelCapping = level;
+            selectQuality.disabled = false;
+          }
+          hls.startLoad();
           video.play().catch((e) => console.log('[Autoplay bloqueado]', e));
         });
+        hls.loadSource(url);
+        hls.attachMedia(video);
       } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
         // Soporte nativo de Safari/iOS
+        selectQuality.disabled = true;
         video.src = url;
         video.play().catch((e) => console.log('[Autoplay bloqueado]', e));
       } else {
         window.showToast('El formato HLS no es compatible con este navegador', 'error');
       }
     } else {
-      selectQuality.innerHTML = '<option value="auto">Calidad: Original</option><option value="2160p">2160p 4K</option><option value="1440p">1440p</option><option value="1080p">1080p FHD</option><option value="720p">720p HD</option><option value="480p">480p SD</option><option value="360p">360p</option>';
-      const isTs = url.includes('.ts') || url.includes('mpegts') || url.includes('transcode');
-      videoFormatTag.textContent = isTs ? 'FORMATO: Full HD 1080p (Transcoder)' : 'FORMATO: Directo (MP4/WebM)';
+      const isTranscoded = url.startsWith('/api/transcode');
+      const isTs = isTransportStream(url);
+      videoFormatTag.textContent = isTs || isTranscoded ? 'FORMATO: Transcodificación' : 'FORMATO: Directo (MP4/WebM)';
 
       // Si el video es formato .ts / HEVC, enrutar por el motor de transcodificación en tiempo real
-      if (isTs && !url.startsWith('/api/transcode')) {
-        currentVideoUrl = `/api/transcode?url=${encodeURIComponent(new URL(url, location.origin).href)}`;
-        video.src = currentVideoUrl;
-      } else {
-        video.src = url;
+      if (isTranscoded) {
+        const quality = new URL(url, location.origin).searchParams.get('quality');
+        if (Object.hasOwn(qualityWidths, quality)) selectQuality.value = quality;
+      } else if (isTs) {
+        const params = new URLSearchParams({ url: new URL(url, location.origin).href, quality: selectQuality.value });
+        currentVideoUrl = `/api/transcode?${params}`;
       }
+      video.src = currentVideoUrl;
       video.load();
       video.play().catch((e) => console.log('[Autoplay]', e));
     }
@@ -358,6 +380,7 @@ document.addEventListener('DOMContentLoaded', () => {
         hasTriedTranscodeFallback = true;
         const source = window.getPlayerClipContext();
         const params = new URLSearchParams(source.filePath ? { path: source.filePath } : { url: source.url });
+        params.set('quality', selectQuality.value);
         params.set('t', String(source.position || 0));
         currentVideoUrl = `/api/transcode?${params}`;
         mediaBaseOffset = source.position || 0;
@@ -451,17 +474,11 @@ document.addEventListener('DOMContentLoaded', () => {
   selectQuality?.addEventListener('change', (e) => {
     const val = e.target.value;
     if (hls && hls.levels && hls.levels.length > 0) {
-      if (val === 'auto') {
-        hls.currentLevel = -1;
-        window.showToast?.('Calidad automática adaptativa activada', 'info');
-      } else {
-        const levelIdx = parseInt(val, 10);
-        if (!isNaN(levelIdx) && hls.levels[levelIdx]) {
-          hls.currentLevel = levelIdx;
-          const lvl = hls.levels[levelIdx];
-          videoResolutionTag.textContent = `RES: ${lvl.width || ''}x${lvl.height || ''}`;
-          window.showToast?.(`Calidad fijada a ${lvl.height || ''}p`, 'info');
-        }
+      const level = findHlsLevel(hls.levels, val);
+      if (level !== -1) {
+        hls.autoLevelCapping = level;
+        hls.nextLevel = level;
+        window.showToast?.(`Calidad ajustada hasta ${val}`, 'info');
       }
     } else {
       if (!currentVideoUrl) { window.showToast('Carga un video para ajustar la calidad', 'info'); return; }
@@ -474,7 +491,7 @@ document.addEventListener('DOMContentLoaded', () => {
       video.src = currentVideoUrl;
       video.load();
       video.play().catch(() => {});
-      window.showToast(val === 'auto' ? 'Procesando la resolución original' : `Procesando hasta ${val}, sin ampliar el original`, 'info');
+      window.showToast(`Procesando hasta ${val}, sin ampliar el original`, 'info');
     }
   });
 
@@ -750,7 +767,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (cmd.action === 'set_uri') {
         const isHls = cmd.uri.includes('.m3u8') || cmd.uri.includes('m3u8');
-        const streamUrl = isHls ? `/api/proxy/hls?url=${encodeURIComponent(cmd.uri)}` : `/api/proxy?url=${encodeURIComponent(cmd.uri)}`;
+        let streamUrl = cmd.uri;
+        if (isHls || !isTransportStream(cmd.uri)) {
+          streamUrl = `${isHls ? '/api/proxy/hls' : '/api/proxy'}?url=${encodeURIComponent(cmd.uri)}`;
+        }
         loadVideo(streamUrl, cmd.title || 'Video de Tablet');
 
         if (cmd.detection) {
