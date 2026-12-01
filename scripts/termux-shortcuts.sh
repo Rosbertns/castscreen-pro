@@ -1,0 +1,56 @@
+#!/bin/sh
+set -eu
+
+project_dir=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+: "${PREFIX:?Ejecuta este script en Termux}"
+mkdir -p "$HOME/.shortcuts" "$HOME/.local/share/csp"
+chmod 700 "$HOME/.shortcuts"
+
+printf '%s\n' "$project_dir" > "$HOME/.local/share/csp/project"
+printf '#!%s/bin/sh\n' "$PREFIX" > "$HOME/.shortcuts/CSP"
+cat >> "$HOME/.shortcuts/CSP" <<'EOF'
+set -eu
+base="$HOME/.local/share/csp"
+cd "$(cat "$base/project")"
+url=http://127.0.0.1:3001
+if ! curl -fsS -o /dev/null "$url/api/network-info"; then
+  CASTSCREEN_LAN=1 PORT=3001 nohup node server/index.js </dev/null >>"$base/server.log" 2>&1 &
+  printf '%s\n' "$!" > "$base/server.pid"
+  n=0
+  until curl -fsS -o /dev/null "$url/api/network-info" 2>/dev/null; do
+    n=$((n + 1))
+    if [ "$n" -ge 40 ]; then
+      printf 'CSP no arrancó. Revisa %s/server.log\n' "$base" >&2
+      exit 1
+    fi
+    sleep 0.25
+  done
+fi
+exec termux-open-url "$url"
+EOF
+
+printf '#!%s/bin/sh\n' "$PREFIX" > "$HOME/.shortcuts/Actualizar CSP"
+cat >> "$HOME/.shortcuts/Actualizar CSP" <<'EOF'
+set -eu
+base="$HOME/.local/share/csp"
+cd "$(cat "$base/project")"
+git pull --ff-only
+npm ci
+sh scripts/termux-shortcuts.sh
+if [ -f "$base/server.pid" ]; then
+  pid=$(cat "$base/server.pid")
+  case "$pid" in
+    ''|*[!0-9]*) ;;
+    *)
+      if [ "$(readlink "/proc/$pid/cwd" || :)" = "$PWD" ] &&
+        [ "$(tr '\000' ' ' < "/proc/$pid/cmdline" 2>/dev/null || :)" = 'node server/index.js ' ]; then
+        kill "$pid"
+      fi
+      ;;
+  esac
+fi
+printf 'Actualización lista. Pulsa Intro para cerrar.\n'
+read -r _
+EOF
+
+chmod 700 "$HOME/.shortcuts/CSP" "$HOME/.shortcuts/Actualizar CSP"

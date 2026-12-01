@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+
+unexpected=$(git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMR |
+  grep -Eiv '^(\.gitignore|\.gitattributes|\.githooks/pre-commit|README\.md|package(-lock)?\.json|((public|server|tests)/.+\.(js|html|css))|(scripts/.+\.sh))$' || :)
+binary=$(git diff --cached --numstat --diff-filter=ACMR | awk '$1 == "-" && $2 == "-" { print }')
+
+if [ -n "$unexpected$binary" ]; then
+  printf 'CSP solo admite código y texto. Revisa estos archivos antes del commit:\n%s\n%s\n' "$unexpected" "$binary" >&2
+  exit 1
+fi
