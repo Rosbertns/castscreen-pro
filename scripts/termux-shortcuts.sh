@@ -15,7 +15,7 @@ cd "$(cat "$base/project")"
 url=http://127.0.0.1:3001
 pid=
 if ! curl -fsS -o /dev/null "$url/api/network-info" 2>/dev/null; then
-  CASTSCREEN_LAN=1 PORT=3001 nohup node server/index.js </dev/null >>"$base/server.log" 2>&1 &
+  CASTSCREEN_LAN=1 CASTSCREEN_TABLET=1 PORT=3001 nohup node server/index.js </dev/null >>"$base/server.log" 2>&1 &
   pid=$!
   printf '%s\n' "$pid" > "$base/server.pid"
   n=0

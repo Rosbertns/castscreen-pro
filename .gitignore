@@ -1,6 +1,7 @@
 node_modules/
 downloads/
 bin/
+.local/
 .env
 .env.*
 .npmrc

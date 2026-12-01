@@ -1,5 +1,19 @@
 import { Server as SSDPServer } from 'node-ssdp';
 import { EventEmitter } from 'events';
+import { randomUUID } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+
+function getRendererId() {
+  const directory = new URL('../.local/', import.meta.url);
+  const file = new URL('renderer-id', directory);
+  mkdirSync(directory, { recursive: true });
+  try {
+    writeFileSync(file, randomUUID(), { flag: 'wx' });
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error;
+  }
+  return readFileSync(file, 'utf8').trim();
+}
 
 /**
  * Servidor DLNA / UPnP MediaRenderer (DMR)
@@ -12,7 +26,7 @@ export class UpnpMediaRenderer extends EventEmitter {
     this.port = port;
     this.localIp = localIp;
     this.friendlyName = friendlyName;
-    this.uuid = '8f3e5b41-923a-4a27-b35c-7d9e8461a29b';
+    this.uuid = getRendererId();
     this.ssdpServer = null;
 
     // Estado de reproducción actual para responder consultas de la tablet
@@ -333,40 +347,35 @@ export class UpnpMediaRenderer extends EventEmitter {
 </s:Envelope>`;
   }
 
-  startSsdp() {
-    try {
-      if (this.ssdpServer) {
-        this.ssdpServer.stop();
-      }
-
-      const location = `http://${this.localIp}:${this.port}/upnp/description.xml`;
-
-      this.ssdpServer = new SSDPServer({
-        location,
-        udn: `uuid:${this.uuid}`,
-        suppressRootDeviceAdvertisements: false,
-        adInterval: 3000,
-        interval: 3000
-      });
-
-      // Anunciar tipos de dispositivos UPnP / DLNA
-      this.ssdpServer.addUSN('upnp:rootdevice');
-      this.ssdpServer.addUSN(`uuid:${this.uuid}::upnp:rootdevice`);
-      this.ssdpServer.addUSN(`uuid:${this.uuid}`);
-      this.ssdpServer.addUSN('urn:schemas-upnp-org:device:MediaRenderer:1');
-      this.ssdpServer.addUSN(`uuid:${this.uuid}::urn:schemas-upnp-org:device:MediaRenderer:1`);
-      this.ssdpServer.addUSN('urn:schemas-upnp-org:service:AVTransport:1');
-      this.ssdpServer.addUSN('urn:schemas-upnp-org:service:RenderingControl:1');
-      this.ssdpServer.addUSN('urn:schemas-upnp-org:service:ConnectionManager:1');
-      // Anunciar DIAL (usado por YouTube, SmartView y Web Video Caster)
-      this.ssdpServer.addUSN('urn:dial-multiscreen-org:service:dial:1');
-      this.ssdpServer.addUSN('urn:dial-multiscreen-org:device:dial:1');
-
-      this.ssdpServer.start();
-      console.log(`[DLNA/UPnP] Servidor SSDP activo anunciando: ${location}`);
-    } catch (err) {
-      console.warn('[DLNA/UPnP] Advertencia al iniciar SSDP:', err.message);
+  async startSsdp() {
+    if (this.ssdpServer) {
+      await this.ssdpServer.stop();
     }
+
+    const location = `http://${this.localIp}:${this.port}/upnp/description.xml`;
+
+    this.ssdpServer = new SSDPServer({
+      location,
+      udn: `uuid:${this.uuid}`,
+      suppressRootDeviceAdvertisements: false,
+      adInterval: 3000,
+      interval: 3000
+    });
+
+    // Anunciar tipos de dispositivos UPnP / DLNA
+    this.ssdpServer.addUSN('upnp:rootdevice');
+    this.ssdpServer.addUSN(`uuid:${this.uuid}::upnp:rootdevice`);
+    this.ssdpServer.addUSN(`uuid:${this.uuid}`);
+    this.ssdpServer.addUSN('urn:schemas-upnp-org:device:MediaRenderer:1');
+    this.ssdpServer.addUSN(`uuid:${this.uuid}::urn:schemas-upnp-org:device:MediaRenderer:1`);
+    this.ssdpServer.addUSN('urn:schemas-upnp-org:service:AVTransport:1');
+    this.ssdpServer.addUSN('urn:schemas-upnp-org:service:RenderingControl:1');
+    this.ssdpServer.addUSN('urn:schemas-upnp-org:service:ConnectionManager:1');
+    // Anunciar DIAL (usado por YouTube, SmartView y Web Video Caster)
+    this.ssdpServer.addUSN('urn:dial-multiscreen-org:service:dial:1');
+    this.ssdpServer.addUSN('urn:dial-multiscreen-org:device:dial:1');
+
+    await this.ssdpServer.start();
   }
 
   stopSsdp() {

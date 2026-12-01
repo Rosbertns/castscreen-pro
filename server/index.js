@@ -68,7 +68,7 @@ app.use('/downloads', express.static(videoDownloader.getDownloadsDir(), { maxAge
 const upnpRenderer = new UpnpMediaRenderer({
   port: currentPort,
   localIp: currentIp,
-  friendlyName: 'CastScreen Pro (PC)'
+  friendlyName: process.env.CASTSCREEN_TABLET === '1' ? 'CSP (Tablet)' : 'CastScreen Pro (PC)'
 });
 
 // Logs del sistema para transmitir a la UI
@@ -796,7 +796,11 @@ function startListening(port) {
     upnpRenderer.updateConfig(currentIp, currentPort);
     usbMirrorManager.receiverPort = currentPort;
     clipManager.receiverPort = currentPort;
-    if (lanEnabled && currentIp !== localAddress && process.env.CASTSCREEN_DISABLE_SSDP !== '1') upnpRenderer.startSsdp();
+    if (lanEnabled && currentIp !== localAddress && process.env.CASTSCREEN_DISABLE_SSDP !== '1') {
+      upnpRenderer.startSsdp()
+        .then(() => addLog('info', 'Receptor DLNA anunciado en la red Wi-Fi.'))
+        .catch(err => addLog('warn', `No se pudo anunciar el receptor DLNA: ${err.message}`));
+    }
 
     console.log('====================================================');
     console.log('🎬 CastScreen Pro - Receptor de Video Wi-Fi Iniciado');
