@@ -220,7 +220,19 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         selectQuality.disabled = true;
+        const selectSpanishHlsAudio = () => {
+          if (!hls || !Array.isArray(hls.audioTracks) || hls.audioTracks.length <= 1) return;
+          const idx = hls.audioTracks.findIndex((track) =>
+            /^(?:es|spa)(?:[-_]|$)/i.test((track.lang || '').trim()) ||
+            /espa[nñ]ol|spanish|latino|castellano/i.test((track.name || '').trim())
+          );
+          if (idx !== -1 && hls.audioTrack !== idx) {
+            hls.audioTrack = idx;
+          }
+        };
+        hls.on(window.Hls.Events.AUDIO_TRACKS_UPDATED, selectSpanishHlsAudio);
         hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
+          selectSpanishHlsAudio();
           const level = findHlsLevel(hls.levels, selectQuality.value);
           for (const option of selectQuality.options) {
             option.disabled = findHlsLevel(hls.levels, option.value) === -1;

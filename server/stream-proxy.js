@@ -27,8 +27,12 @@ export async function handleStreamProxy(req, res) {
 
   // Configurar encabezados de solicitud
   const customReferer = req.query.referer || `${parsedUrl.protocol}//${parsedUrl.host}`;
+  const incomingUa = req.headers['user-agent'];
+  const userAgent = (!incomingUa || /^Lavf\//i.test(incomingUa))
+    ? 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+    : incomingUa;
   const requestHeaders = {
-    'User-Agent': req.headers['user-agent'] || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+    'User-Agent': userAgent,
     'Referer': customReferer,
     'Origin': `${parsedUrl.protocol}//${parsedUrl.host}`,
     'Accept': '*/*',

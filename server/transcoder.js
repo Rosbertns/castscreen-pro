@@ -34,8 +34,8 @@ function setCachedProbe(key, value) {
 async function runProbe(inputSource) {
   const args = [
     '-v', 'error',
-    ...(isHttpSource(inputSource) ? ['-rw_timeout', '15000000', '-probesize', '2000000', '-analyzeduration', '3000000'] : []),
-    '-show_entries', 'format=duration,format_name:stream=index,codec_type,codec_name,width,height,channels,pix_fmt:stream_tags=language,title',
+    ...(isHttpSource(inputSource) ? ['-rw_timeout', '15000000'] : []),
+    '-show_entries', 'format=duration,format_name:stream=index,id,codec_type,codec_name,width,height,channels,pix_fmt:stream_tags=language,title',
     '-of', 'json',
     inputSource
   ];
@@ -71,7 +71,13 @@ async function probeMedia(inputSource) {
 
   const promise = runProbe(inputSource)
     .then((result) => {
-      if (result) setCachedProbe(inputSource, result);
+      if (result) {
+        const audioStreams = result.streams.filter((stream) => stream.codec_type === 'audio');
+        const hasMissingTags = audioStreams.length > 1 && audioStreams.every(
+          (stream) => !stream.tags?.language?.trim() && !stream.tags?.title?.trim()
+        );
+        if (!hasMissingTags) setCachedProbe(inputSource, result);
+      }
       return result;
     })
     .finally(() => {
@@ -125,7 +131,9 @@ export async function streamVideoToBrowser(inputSource, res, startTime = 0, qual
   const videoStream = streams.find((stream) => stream.codec_type === 'video') || null;
   const audioStreams = streams.filter((stream) => stream.codec_type === 'audio');
   const selectedAudio = pickAudioStream(audioStreams);
-  const audioMap = selectedAudio ? `0:${selectedAudio.index}` : '0:a:0?';
+  const audioMap = selectedAudio
+    ? (probe?.formatName?.includes('mpegts') && /^0x[0-9a-f]+$/i.test(selectedAudio.id || '') ? `0:i:${selectedAudio.id}` : `0:${selectedAudio.index}`)
+    : '0:a:0?';
 
   const allowHevc = Boolean(options?.allowHevc);
   const targetHeight = QUALITY_HEIGHTS.has(quality) ? parseInt(quality, 10) : 0;
@@ -137,6 +145,8 @@ export async function streamVideoToBrowser(inputSource, res, startTime = 0, qual
     (allowHevc && videoStream.codec_name === 'hevc' && (!videoStream.pix_fmt || videoStream.pix_fmt === 'yuv420p' || videoStream.pix_fmt === 'yuv420p10le'))
   );
   const canCopyAudio = Boolean(selectedAudio) && selectedAudio.codec_name === 'aac' && (!selectedAudio.channels || selectedAudio.channels <= 2);
+
+  console.log(`[Transcoder] video=${videoStream?.codec_name || 'unknown'}(${canCopyVideo ? 'copy' : 'h264'}) audio=${audioMap}(${selectedAudio?.tags?.language || 'und'},${canCopyAudio ? 'copy' : 'aac'}) pistas=[${audioStreams.map(s => `${s.index}:${s.id || ''}=${s.tags?.language || s.tags?.title || 'und'}`).join(',')}]`);
 
   // Encabezados HTTP para streaming de video continuo al navegador
   const responseHeaders = {
