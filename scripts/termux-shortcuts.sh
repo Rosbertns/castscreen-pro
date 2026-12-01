@@ -5,10 +5,12 @@ project_dir=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 : "${PREFIX:?Ejecuta este script en Termux}"
 mkdir -p "$HOME/.shortcuts" "$HOME/.local/share/csp"
 chmod 700 "$HOME/.shortcuts"
+staging=$(mktemp -d "$HOME/.local/share/csp/shortcuts.XXXXXX")
+trap 'rm -f "$staging/CSP" "$staging/Actualizar CSP"; rmdir "$staging"' EXIT
 
 printf '%s\n' "$project_dir" > "$HOME/.local/share/csp/project"
-printf '#!%s/bin/sh\n' "$PREFIX" > "$HOME/.shortcuts/CSP"
-cat >> "$HOME/.shortcuts/CSP" <<'EOF'
+printf '#!%s/bin/sh\n' "$PREFIX" > "$staging/CSP"
+cat >> "$staging/CSP" <<'EOF'
 set -eu
 base="$HOME/.local/share/csp"
 cd "$(cat "$base/project")"
@@ -34,8 +36,8 @@ if [ -n "$pid" ]; then
 fi
 EOF
 
-printf '#!%s/bin/sh\n' "$PREFIX" > "$HOME/.shortcuts/Actualizar CSP"
-cat >> "$HOME/.shortcuts/Actualizar CSP" <<'EOF'
+printf '#!%s/bin/sh\n' "$PREFIX" > "$staging/Actualizar CSP"
+cat >> "$staging/Actualizar CSP" <<'EOF'
 set -eu
 base="$HOME/.local/share/csp"
 cd "$(cat "$base/project")"
@@ -62,4 +64,5 @@ printf 'Actualización lista. Pulsa Intro para cerrar.\n'
 read -r _
 EOF
 
-chmod 700 "$HOME/.shortcuts/CSP" "$HOME/.shortcuts/Actualizar CSP"
+chmod 700 "$staging/CSP" "$staging/Actualizar CSP"
+mv -f "$staging/CSP" "$staging/Actualizar CSP" "$HOME/.shortcuts/"
