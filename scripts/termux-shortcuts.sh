@@ -13,9 +13,11 @@ set -eu
 base="$HOME/.local/share/csp"
 cd "$(cat "$base/project")"
 url=http://127.0.0.1:3001
-if ! curl -fsS -o /dev/null "$url/api/network-info"; then
+pid=
+if ! curl -fsS -o /dev/null "$url/api/network-info" 2>/dev/null; then
   CASTSCREEN_LAN=1 PORT=3001 nohup node server/index.js </dev/null >>"$base/server.log" 2>&1 &
-  printf '%s\n' "$!" > "$base/server.pid"
+  pid=$!
+  printf '%s\n' "$pid" > "$base/server.pid"
   n=0
   until curl -fsS -o /dev/null "$url/api/network-info" 2>/dev/null; do
     n=$((n + 1))
@@ -26,7 +28,10 @@ if ! curl -fsS -o /dev/null "$url/api/network-info"; then
     sleep 0.25
   done
 fi
-exec termux-open-url "$url"
+termux-open-url "$url"
+if [ -n "$pid" ]; then
+  wait "$pid"
+fi
 EOF
 
 printf '#!%s/bin/sh\n' "$PREFIX" > "$HOME/.shortcuts/Actualizar CSP"
