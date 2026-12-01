@@ -47,9 +47,13 @@ if [ -f "$base/server.pid" ]; then
   case "$pid" in
     ''|*[!0-9]*) ;;
     *)
-      if [ "$(readlink "/proc/$pid/cwd" || :)" = "$PWD" ] &&
-        [ "$(tr '\000' ' ' < "/proc/$pid/cmdline" 2>/dev/null || :)" = 'node server/index.js ' ]; then
-        kill "$pid"
+      if [ "$(readlink "/proc/$pid/cwd" || :)" = "$PWD" ]; then
+        command=$(tr '\000' ' ' < "/proc/$pid/cmdline" 2>/dev/null || :)
+        case "$command" in
+          'node server/index.js '|"node $PREFIX/bin/node server/index.js "|"$PREFIX/bin/node server/index.js ")
+            kill "$pid"
+            ;;
+        esac
       fi
       ;;
   esac
