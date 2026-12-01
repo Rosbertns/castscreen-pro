@@ -113,7 +113,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let hasTriedProxyFallback = false;
   let hasTriedTranscodeFallback = false;
+  let hasTriedHevcFallback = false;
   const qualityWidths = { '1080p': 1920, '720p': 1280, '480p': 854 };
+  const supportsHevcMp4 = (() => {
+    try {
+      return Boolean(
+        video.canPlayType('video/mp4; codecs="hvc1.1.6.L120.90"') ||
+        video.canPlayType('video/mp4; codecs="hev1.1.6.L120.90"')
+      );
+    } catch {
+      return false;
+    }
+  })();
+
+  function buildTranscodeUrl(params) {
+    if (supportsHevcMp4 && !hasTriedHevcFallback) params.set('hevc', '1');
+    return `/api/transcode?${params}`;
+  }
 
   function isTransportStream(url) {
     return /\.ts(?:$|[?#])|mpegts/i.test(url);
@@ -138,6 +154,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!isFallback) {
       hasTriedProxyFallback = false;
       hasTriedTranscodeFallback = false;
+      hasTriedHevcFallback = false;
     }
 
     currentVideoUrl = url;
@@ -237,7 +254,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (Object.hasOwn(qualityWidths, quality)) selectQuality.value = quality;
       } else if (isTs) {
         const params = new URLSearchParams({ url: new URL(url, location.origin).href, quality: selectQuality.value });
-        currentVideoUrl = `/api/transcode?${params}`;
+        currentVideoUrl = buildTranscodeUrl(params);
       }
       video.src = currentVideoUrl;
       video.load();
@@ -382,7 +399,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const params = new URLSearchParams(source.filePath ? { path: source.filePath } : { url: source.url });
         params.set('quality', selectQuality.value);
         params.set('t', String(source.position || 0));
-        currentVideoUrl = `/api/transcode?${params}`;
+        currentVideoUrl = buildTranscodeUrl(params);
         mediaBaseOffset = source.position || 0;
         video.src = currentVideoUrl;
         video.load();
@@ -390,6 +407,23 @@ document.addEventListener('DOMContentLoaded', () => {
         video.play().catch(() => {});
         window.showToast('Recuperando reproducción con el motor de compatibilidad...', 'info');
         return;
+      }
+      if (currentVideoUrl && currentVideoUrl.startsWith('/api/transcode') && !hasTriedHevcFallback) {
+        const u = new URL(currentVideoUrl, location.origin);
+        if (u.searchParams.get('hevc') === '1') {
+          hasTriedHevcFallback = true;
+          u.searchParams.delete('hevc');
+          const pos = mediaBaseOffset + (video.currentTime || 0);
+          u.searchParams.set('t', String(pos));
+          mediaBaseOffset = pos;
+          currentVideoUrl = u.pathname + u.search;
+          video.src = currentVideoUrl;
+          video.load();
+          applySpeed();
+          video.play().catch(() => {});
+          window.showToast('Ajustando compatibilidad de video...', 'info');
+          return;
+        }
       }
       window.showToast('No se pudo reproducir la fuente. Si el enlace expiró, vuelve a transmitir desde la tablet.', 'error');
     }
@@ -486,7 +520,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const params = new URLSearchParams(context.filePath ? { path: context.filePath } : { url: context.url });
       params.set('quality', val);
       params.set('t', String(context.position));
-      currentVideoUrl = `/api/transcode?${params}`;
+      currentVideoUrl = buildTranscodeUrl(params);
       mediaBaseOffset = context.position;
       video.src = currentVideoUrl;
       video.load();

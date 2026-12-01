@@ -187,14 +187,15 @@ app.get('/api/transcode', (req, res) => {
   const targetUrl = req.query.url;
   const filePath = req.query.path;
   const startTime = parseFloat(req.query.t || '0');
+  const allowHevc = req.query.hevc === '1';
 
   if (filePath && fs.existsSync(filePath)) {
-    return streamVideoToBrowser(filePath, res, startTime, req.query.quality);
+    return streamVideoToBrowser(filePath, res, startTime, req.query.quality, { allowHevc });
   }
 
   if (targetUrl) {
     const input = `http://127.0.0.1:${currentPort}/api/proxy?${new URLSearchParams({ url: targetUrl, ...(req.query.referer ? { referer: req.query.referer } : {}) })}`;
-    return streamVideoToBrowser(input, res, startTime, req.query.quality);
+    return streamVideoToBrowser(input, res, startTime, req.query.quality, { allowHevc });
   }
 
   const library = videoDownloader.getLibrary();
