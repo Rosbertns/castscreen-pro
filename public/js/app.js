@@ -114,6 +114,8 @@ document.addEventListener('DOMContentLoaded', () => {
   let hasTriedProxyFallback = false;
   let hasTriedTranscodeFallback = false;
   let hasTriedHevcFallback = false;
+  let isHandingOffExternal = false;
+  const isAndroid = /Android/i.test(navigator.userAgent);
   const qualityWidths = { '1080p': 1920, '720p': 1280, '480p': 854 };
   const supportsHevcMp4 = (() => {
     try {
@@ -151,6 +153,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ----------------------------------------------------
   function loadVideo(url, title = 'Video en Reproducción', isFallback = false) {
     if (!url) return;
+    isHandingOffExternal = false;
     if (!isFallback) {
       hasTriedProxyFallback = false;
       hasTriedTranscodeFallback = false;
@@ -392,6 +395,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   video.addEventListener('error', () => {
+    if (isHandingOffExternal) return;
     const err = video.error;
     const errCode = err ? err.code : 0;
     console.warn('[Video Player Error Code]:', errCode, err);
@@ -663,9 +667,58 @@ document.addEventListener('DOMContentLoaded', () => {
     btnDownloadCustomMeta.addEventListener('click', () => handleDownloadClick(true));
   }
 
+  function getExternalVlcStreamUrl(source) {
+    if (source?.url) {
+      const isHls = source.url.includes('.m3u8') || source.url.includes('m3u8');
+      return new URL(`${isHls ? '/api/proxy/hls' : '/api/proxy'}?url=${encodeURIComponent(source.url)}`, location.origin);
+    }
+    if (currentVideoUrl && (currentVideoUrl.startsWith('/downloads/') || currentVideoUrl.startsWith('/api/stream-file/'))) {
+      return new URL(currentVideoUrl, location.origin);
+    }
+    return null;
+  }
+
+  function buildAndroidVlcIntent(streamUrl, title, positionSeconds) {
+    const scheme = streamUrl.protocol.replace(':', '');
+    const target = `${streamUrl.host}${streamUrl.pathname}${streamUrl.search}`;
+    const parts = [
+      `scheme=${scheme}`,
+      'action=android.intent.action.VIEW',
+      'type=video/*',
+      'package=org.videolan.vlc'
+    ];
+    if (title) parts.push(`S.title=${encodeURIComponent(title)}`);
+    if (Number.isFinite(positionSeconds) && positionSeconds > 1) {
+      parts.push(`l.position=${Math.round(positionSeconds * 1000)}`);
+    }
+    return `intent://${target}#Intent;${parts.join(';')};end`;
+  }
+
   const btnOpenExternal = document.getElementById('btn-open-external');
   if (btnOpenExternal) {
+    if (isAndroid) {
+      const labelSpan = btnOpenExternal.querySelector('span');
+      if (labelSpan) labelSpan.textContent = 'Abrir en VLC';
+      btnOpenExternal.title = 'Abrir el video actual en VLC';
+    }
     btnOpenExternal.addEventListener('click', async () => {
+      if (isAndroid) {
+        const source = window.getPlayerClipContext();
+        const streamUrl = getExternalVlcStreamUrl(source);
+        if (!streamUrl) {
+          window.showToast('Envía o carga un video primero para abrirlo en VLC.', 'warning');
+          return;
+        }
+        const intentUrl = buildAndroidVlcIntent(streamUrl, source.title || currentVideoTitle, source.position);
+        isHandingOffExternal = true;
+        if (hls) { hls.destroy(); hls = null; }
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
+        window.showToast('🚀 Abriendo en VLC...', 'success');
+        window.location.href = intentUrl;
+        return;
+      }
       try {
         const res = await fetch('/api/downloads');
         const downloads = await res.json();
