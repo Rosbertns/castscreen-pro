@@ -694,6 +694,44 @@ document.addEventListener('DOMContentLoaded', () => {
     return `intent://${target}#Intent;${parts.join(';')};end`;
   }
 
+  async function handleOpenExternal() {
+    if (isAndroid) {
+      const source = window.getPlayerClipContext();
+      const streamUrl = getExternalVlcStreamUrl(source);
+      if (!streamUrl) {
+        window.showToast('Envía o carga un video primero para abrirlo en VLC.', 'warning');
+        return;
+      }
+      const intentUrl = buildAndroidVlcIntent(streamUrl, source.title || currentVideoTitle, source.position);
+      isHandingOffExternal = true;
+      if (hls) { hls.destroy(); hls = null; }
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      window.showToast('🚀 Abriendo en VLC...', 'success');
+      window.location.href = intentUrl;
+      return;
+    }
+    try {
+      const res = await fetch('/api/downloads');
+      const downloads = await res.json();
+      if (downloads && downloads.length > 0) {
+        const latest = downloads[downloads.length - 1];
+        const openRes = await fetch(`/api/open-external/${latest.id}`, { method: 'POST' });
+        const openData = await openRes.json();
+        if (openData.success) {
+          window.showToast('🚀 Abriendo en tu Reproductor de Windows / VLC...', 'success');
+        } else {
+          window.showToast(openData.error || 'Aún se está preparando el archivo...', 'info');
+        }
+      } else {
+        window.showToast('No hay ninguna descarga activa para abrir.', 'warning');
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
   const btnOpenExternal = document.getElementById('btn-open-external');
   if (btnOpenExternal) {
     if (isAndroid) {
@@ -701,43 +739,12 @@ document.addEventListener('DOMContentLoaded', () => {
       if (labelSpan) labelSpan.textContent = 'Abrir en VLC';
       btnOpenExternal.title = 'Abrir el video actual en VLC';
     }
-    btnOpenExternal.addEventListener('click', async () => {
-      if (isAndroid) {
-        const source = window.getPlayerClipContext();
-        const streamUrl = getExternalVlcStreamUrl(source);
-        if (!streamUrl) {
-          window.showToast('Envía o carga un video primero para abrirlo en VLC.', 'warning');
-          return;
-        }
-        const intentUrl = buildAndroidVlcIntent(streamUrl, source.title || currentVideoTitle, source.position);
-        isHandingOffExternal = true;
-        if (hls) { hls.destroy(); hls = null; }
-        video.pause();
-        video.removeAttribute('src');
-        video.load();
-        window.showToast('🚀 Abriendo en VLC...', 'success');
-        window.location.href = intentUrl;
-        return;
-      }
-      try {
-        const res = await fetch('/api/downloads');
-        const downloads = await res.json();
-        if (downloads && downloads.length > 0) {
-          const latest = downloads[downloads.length - 1];
-          const openRes = await fetch(`/api/open-external/${latest.id}`, { method: 'POST' });
-          const openData = await openRes.json();
-          if (openData.success) {
-            window.showToast('🚀 Abriendo en tu Reproductor de Windows / VLC...', 'success');
-          } else {
-            window.showToast(openData.error || 'Aún se está preparando el archivo...', 'info');
-          }
-        } else {
-          window.showToast('No hay ninguna descarga activa para abrir.', 'warning');
-        }
-      } catch (err) {
-        console.error(err);
-      }
-    });
+    btnOpenExternal.addEventListener('click', handleOpenExternal);
+  }
+
+  const btnPlayerVlc = document.getElementById('btn-player-vlc');
+  if (btnPlayerVlc) {
+    btnPlayerVlc.addEventListener('click', handleOpenExternal);
   }
 
   // ----------------------------------------------------
